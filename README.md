@@ -293,6 +293,12 @@ FAISS indexes and course ranking code as the tutor. It reports expected
 source-page recall, reference-page precision, retrieval abstention and
 median retrieval time. Retrieval mode does not require a Gemini key.
 
+The tutor searches the full question and explicit subquestions separately, then
+merges and deduplicates the passages. On the demo set, this raised expected
+source-page recall from 10/12 to 12/12. Both runs returned zero passages on all
+three unsupported questions. See the [baseline](ai-service/evaluation/baseline.json)
+and [multipart results](ai-service/evaluation/multipart.json).
+
 For your own PDFs, replace the demo manifest's document entries with
 `id` and `file` fields, using PDF paths relative to the manifest. Give each
 question its expected sources as pairs of document ID and one-based page
