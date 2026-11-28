@@ -1,3 +1,5 @@
+import { Link, useOutletContext } from "react-router-dom";
+import type { UserProfile } from "../services/settingsService";
 import { BACKEND_API_URL } from "../config/api";
 
 import { useEffect, useState } from "react";
@@ -32,6 +34,7 @@ const getHeaders = () => ({
 });
 
 const CourseCatalog = () => {
+  const { role } = useOutletContext<UserProfile>();
   const [courses, setCourses] = useState<Course[]>([]);
   const [enrolledIds, setEnrolledIds] = useState<string[]>([]);
   const [search, setSearch] = useState("");
@@ -39,6 +42,7 @@ const CourseCatalog = () => {
   const [enrollingId, setEnrollingId] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [creating, setCreating] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -47,17 +51,17 @@ const CourseCatalog = () => {
       axios.get<ApiResponse<Course[]>>(`${API}/courses`, {
         headers: getHeaders(),
       }),
-      axios.get<ApiResponse<Enrollment[]>>(
+      role === "STUDENT" ? axios.get<ApiResponse<Enrollment[]>>(
         `${API}/enrollments/my-courses`,
         { headers: getHeaders() }
-      ),
+      ) : null,
     ])
       .then(([courseResponse, enrollmentResponse]) => {
         if (!active) return;
 
         setCourses(courseResponse.data.data ?? []);
         setEnrolledIds(
-          (enrollmentResponse.data.data ?? []).map(
+          (enrollmentResponse?.data.data ?? []).map(
             (item) => item.courseId
           )
         );
@@ -77,7 +81,7 @@ const CourseCatalog = () => {
     return () => {
       active = false;
     };
-  }, []);
+  }, [role]);
 
   const handleEnroll = async (courseId: string) => {
     setEnrollingId(courseId);
@@ -104,6 +108,39 @@ const CourseCatalog = () => {
     }
   };
 
+  const createCourse = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    const title = String(values.get("title") ?? "").trim();
+    const code = String(values.get("code") ?? "").trim();
+    if (!title || !code) {
+      setError("Enter a course title and code.");
+      return;
+    }
+    setCreating(true);
+    setError("");
+    setMessage("");
+    try {
+      const response = await axios.post<ApiResponse<Course>>(`${API}/courses`, {
+        title, code,
+        description: String(values.get("description") ?? "").trim() || undefined,
+        department: String(values.get("department") ?? "").trim() || undefined,
+        semester: values.get("semester") ? Number(values.get("semester")) : undefined,
+      }, { headers: getHeaders() });
+      setCourses(previous => [response.data.data, ...previous]);
+      setSearch("");
+      form.reset();
+      setMessage("Course created.");
+    } catch (error) {
+      setError(axios.isAxiosError<ApiErrorResponse>(error)
+        ? error.response?.data?.message ?? "Unable to create course."
+        : "Unable to create course.");
+    } finally {
+      setCreating(false);
+    }
+  };
+
   const filteredCourses = courses.filter((course) =>
     `${course.title} ${course.code} ${course.department || ""}`
       .toLowerCase()
@@ -117,13 +154,40 @@ const CourseCatalog = () => {
           Course Catalog
         </h1>
         <p className="mt-2 text-sm text-gray-400">
-          Explore academic courses and enroll in your subjects.
+          {role === "STUDENT" ? "Find and enroll in your subjects." : "Browse courses and open their study resources."}
         </p>
       </div>
+
+      {role === "ADMIN" && (
+        <details className="rounded-2xl border border-white/10 bg-slate-900 p-4 sm:p-5">
+          <summary className="cursor-pointer font-semibold text-violet-300">Create a course</summary>
+          <form onSubmit={createCourse} className="mt-4 grid gap-4 sm:grid-cols-2">
+            <label className="text-sm text-slate-300">Course title
+              <input name="title" required className="mt-1 w-full rounded-lg border border-white/15 bg-slate-950 p-2 text-white" />
+            </label>
+            <label className="text-sm text-slate-300">Course code
+              <input name="code" required className="mt-1 w-full rounded-lg border border-white/15 bg-slate-950 p-2 text-white" />
+            </label>
+            <label className="text-sm text-slate-300">Department (optional)
+              <input name="department" className="mt-1 w-full rounded-lg border border-white/15 bg-slate-950 p-2 text-white" />
+            </label>
+            <label className="text-sm text-slate-300">Description (optional)
+              <input name="description" className="mt-1 w-full rounded-lg border border-white/15 bg-slate-950 p-2 text-white" />
+            </label>
+            <label className="text-sm text-slate-300">Semester (optional)
+              <input name="semester" type="number" min="1" step="1" className="mt-1 w-full rounded-lg border border-white/15 bg-slate-950 p-2 text-white" />
+            </label>
+            <button disabled={creating} type="submit" className="w-fit rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold disabled:opacity-50">
+              {creating ? "Creating…" : "Create course"}
+            </button>
+          </form>
+        </details>
+      )}
 
       <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#111827] px-4 py-3">
         <Search className="h-5 w-5 text-gray-400" />
         <input
+          aria-label="Search courses"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           placeholder="Search by course, code or department..."
@@ -132,13 +196,13 @@ const CourseCatalog = () => {
       </div>
 
       {message && (
-        <p className="rounded-xl bg-green-500/10 p-4 text-sm text-green-400">
+        <p role="status" className="rounded-xl bg-green-500/10 p-4 text-sm text-green-400">
           {message}
         </p>
       )}
 
       {error && (
-        <p className="rounded-xl bg-red-500/10 p-4 text-sm text-red-400">
+        <p role="alert" className="rounded-xl bg-red-500/10 p-4 text-sm text-red-400">
           {error}
         </p>
       )}
@@ -201,17 +265,19 @@ const CourseCatalog = () => {
                   </p>
                 </div>
 
-                <button
+                {enrolled || role !== "STUDENT" ? (
+                  <Link to={`/resources?course=${encodeURIComponent(course.id)}`} className="mt-6 block rounded-xl border border-violet-400/40 px-4 py-3 text-center text-sm font-medium text-violet-300 hover:bg-violet-500/10">
+                    View course resources
+                  </Link>
+                ) : <button
                   onClick={() => handleEnroll(course.id)}
-                  disabled={enrolled || enrollingId === course.id}
+                  disabled={Boolean(enrollingId)}
                   className="mt-6 w-full rounded-xl bg-violet-600 px-4 py-3 text-sm font-medium text-white transition hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {enrollingId === course.id
                     ? "Enrolling..."
-                    : enrolled
-                      ? "Already Enrolled"
-                      : "Enroll Now"}
-                </button>
+                    : "Enroll"}
+                </button>}
               </div>
             );
           })}

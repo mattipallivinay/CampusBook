@@ -26,6 +26,9 @@ function Marketplace() {
   const [listings, setListings] = useState<Listing[]>([])
   const [myListings, setMyListings] = useState<Listing[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [updatingId, setUpdatingId] = useState('')
   const [showForm, setShowForm] = useState(false)
   const [activeTab, setActiveTab] = useState<'browse' | 'mine'>('browse')
   const [search, setSearch] = useState('')
@@ -51,6 +54,7 @@ function Marketplace() {
       setMyListings(mine.data)
     } catch (error) {
       console.error('Failed to load marketplace:', error)
+      setError('Unable to load listings. Please refresh and try again.')
     } finally {
       setLoading(false)
     }
@@ -69,6 +73,7 @@ function Marketplace() {
       .catch((error: unknown) => {
         if (active) {
           console.error('Failed to load marketplace:', error)
+          setError('Unable to load listings. Please refresh and try again.')
         }
       })
       .finally(() => {
@@ -84,6 +89,8 @@ function Marketplace() {
 
   const handleCreate = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    setError('')
+    setSaving(true)
 
     try {
       await createListing({
@@ -106,7 +113,9 @@ function Marketplace() {
       await loadListings()
     } catch (error) {
       console.error('Failed to create listing:', error)
-      alert('Could not create listing. Please try again.')
+      setError('Could not create listing. Please try again.')
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -114,12 +123,16 @@ function Marketplace() {
     id: string,
     status: 'AVAILABLE' | 'RESERVED' | 'SOLD'
   ) => {
+    setUpdatingId(id)
+    setError('')
     try {
       await updateListingStatus(id, status)
       await loadListings()
     } catch (error) {
       console.error('Failed to update listing:', error)
-      alert('Could not update listing status.')
+      setError('Could not update listing status.')
+    } finally {
+      setUpdatingId('')
     }
   }
 
@@ -137,7 +150,7 @@ function Marketplace() {
         <div>
           <h1 className="text-3xl font-bold text-white">Book Marketplace</h1>
           <p className="mt-2 text-slate-400">
-            Buy and sell academic books within your campus.
+            Browse campus book listings or manage the books you have listed.
           </p>
         </div>
 
@@ -148,6 +161,8 @@ function Marketplace() {
           {showForm ? 'Close Form' : '+ Sell a Book'}
         </button>
       </div>
+
+      {error && <p role="alert" className="rounded-xl bg-red-500/10 p-4 text-sm text-red-300">{error}</p>}
 
       {showForm && (
         <form
@@ -160,6 +175,7 @@ function Marketplace() {
 
           <input
             required
+            aria-label="Book title"
             placeholder="Book title"
             value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })}
@@ -168,6 +184,7 @@ function Marketplace() {
 
           <input
             required
+            aria-label="Author"
             placeholder="Author"
             value={form.author}
             onChange={(e) => setForm({ ...form, author: e.target.value })}
@@ -179,6 +196,7 @@ function Marketplace() {
             type="number"
             min="0"
             step="0.01"
+            aria-label="Price (₹)"
             placeholder="Price (₹)"
             value={form.price}
             onChange={(e) => setForm({ ...form, price: e.target.value })}
@@ -186,6 +204,7 @@ function Marketplace() {
           />
 
           <select
+            aria-label="Book condition"
             value={form.condition}
             onChange={(e) => setForm({ ...form, condition: e.target.value })}
             className="rounded-lg border border-slate-700 bg-slate-800 p-3 text-white"
@@ -197,6 +216,7 @@ function Marketplace() {
           </select>
 
           <input
+            aria-label="Image URL (optional)"
             placeholder="Image URL (optional)"
             value={form.imageUrl}
             onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
@@ -204,6 +224,7 @@ function Marketplace() {
           />
 
           <textarea
+            aria-label="Description (optional)"
             placeholder="Description (optional)"
             value={form.description}
             onChange={(e) =>
@@ -215,15 +236,17 @@ function Marketplace() {
 
           <button
             type="submit"
+            disabled={saving}
             className="rounded-lg bg-indigo-600 p-3 font-semibold text-white hover:bg-indigo-500 md:col-span-2"
           >
-            Publish Listing
+            {saving ? 'Publishing…' : 'Publish listing'}
           </button>
         </form>
       )}
 
       <div className="flex flex-wrap gap-3">
         <button
+          aria-pressed={activeTab === 'browse'}
           onClick={() => setActiveTab('browse')}
           className={`rounded-lg px-5 py-2 ${
             activeTab === 'browse'
@@ -235,6 +258,7 @@ function Marketplace() {
         </button>
 
         <button
+          aria-pressed={activeTab === 'mine'}
           onClick={() => setActiveTab('mine')}
           className={`rounded-lg px-5 py-2 ${
             activeTab === 'mine'
@@ -247,7 +271,8 @@ function Marketplace() {
       </div>
 
       <input
-        placeholder="Search books or authors..."
+        aria-label="Search books or authors"
+            placeholder="Search books or authors..."
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         className="w-full rounded-xl border border-slate-700 bg-slate-900 p-4 text-white outline-none focus:border-indigo-500"
@@ -261,7 +286,7 @@ function Marketplace() {
             No books found
           </h3>
           <p className="mt-2 text-slate-400">
-            Be the first to add a book to the marketplace.
+            {search ? 'Try a different search.' : activeTab === 'mine' ? 'You have no listings yet.' : 'There are no available books yet.'}
           </p>
         </div>
       ) : (
@@ -298,8 +323,10 @@ function Marketplace() {
                 </p>
 
                 <p className="text-sm text-slate-400">
-                  Condition: {item.condition}
+                  Condition: {item.condition.toLowerCase().replaceAll("_", " ")}
                 </p>
+
+                {activeTab === 'browse' && item.seller && <p className="text-sm text-slate-400">Listed by {item.seller.name}</p>}
 
                 {item.description && (
                   <p className="text-sm text-slate-300">
@@ -313,6 +340,8 @@ function Marketplace() {
 
                 {activeTab === 'mine' && (
                   <select
+                    aria-label={`Listing status for ${item.title}`}
+                    disabled={Boolean(updatingId)}
                     value={item.status}
                     onChange={(e) =>
                       handleStatusChange(

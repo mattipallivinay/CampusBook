@@ -105,6 +105,7 @@ export const getStudentStats = async (req: AuthRequest, res: Response) => {
       prisma.resource.count(),
       prisma.aIMessage.count({
         where: {
+          role: 'USER',
           conversation: {
             userId: studentId,
           },

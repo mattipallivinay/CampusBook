@@ -1,37 +1,15 @@
-import { BrainCircuit, Sparkles, ArrowRight } from 'lucide-react'
+import { ArrowRight, BrainCircuit } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
 function AIAssistantCard() {
   return (
-    <section className="relative overflow-hidden rounded-2xl border border-violet-500/20 bg-gradient-to-br from-violet-950 via-slate-900 to-indigo-950 p-7">
-
-      <div className="absolute -right-10 -top-10 h-48 w-48 rounded-full bg-violet-500/10 blur-3xl" />
-
-      <div className="relative z-10">
-        <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-violet-500/20 text-violet-300">
-          <BrainCircuit size={26} />
-        </div>
-
-        <div className="mb-3 flex items-center gap-2">
-          <Sparkles size={16} className="text-amber-300" />
-          <span className="text-xs font-semibold uppercase tracking-wider text-violet-300">
-            AI Powered Learning
-          </span>
-        </div>
-
-        <h3 className="max-w-sm text-2xl font-bold text-white">
-          Meet Your Personal AI Study Assistant
-        </h3>
-
-        <p className="mt-3 max-w-md text-sm leading-6 text-slate-300">
-          Ask questions, summarize academic notes, generate practice
-          questions and prepare smarter for your examinations.
-        </p>
-
-        <button className="mt-6 flex items-center gap-2 rounded-xl bg-violet-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-violet-500">
-          Explore AI Assistant
-          <ArrowRight size={17} />
-        </button>
-      </div>
+    <section className="rounded-2xl border border-violet-500/30 bg-gradient-to-br from-violet-950 to-slate-900 p-5 sm:p-6">
+      <BrainCircuit size={28} className="text-violet-300" aria-hidden="true" />
+      <h2 className="mt-4 text-xl font-bold text-white">AI Tutor</h2>
+      <p className="mt-2 text-sm leading-6 text-slate-300">Ask about a PDF or an enrolled course and open the cited pages.</p>
+      <Link to="/ai-assistant" className="mt-5 inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-3 text-sm font-semibold text-white hover:bg-violet-500">
+        Open AI Tutor <ArrowRight size={17} aria-hidden="true" />
+      </Link>
     </section>
   )
 }

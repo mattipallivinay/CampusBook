@@ -146,7 +146,7 @@ function FacultyResources() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold text-white">
-            Faculty Resources
+            Upload Resources
           </h1>
           <p className="mt-2 text-slate-400">
             Upload and manage your academic materials.
@@ -188,6 +188,7 @@ function FacultyResources() {
 
           <input
             required
+            aria-label="Resource title"
             placeholder="Resource title"
             value={form.title}
             onChange={(e) =>
@@ -198,6 +199,7 @@ function FacultyResources() {
 
           <select
             required
+            aria-label="Course"
             value={form.courseId}
             onChange={(e) =>
               setForm({ ...form, courseId: e.target.value })
@@ -213,6 +215,7 @@ function FacultyResources() {
           </select>
 
           <select
+            aria-label="Resource type"
             value={form.type}
             onChange={(e) =>
               setForm({ ...form, type: e.target.value })
@@ -228,6 +231,7 @@ function FacultyResources() {
           </select>
 
           <textarea
+            aria-label="Description"
             placeholder="Description (optional)"
             value={form.description}
             onChange={(e) =>
@@ -239,6 +243,7 @@ function FacultyResources() {
 
           <input
             required
+            aria-label="Resource file"
             type="file"
             accept=".pdf,.ppt,.pptx,.doc,.docx,.txt"
             onChange={(e) =>

@@ -5,7 +5,6 @@ import {
   Bot,
   Send,
   FileText,
-  Sparkles,
   Plus,
   MessageSquare,
   Trash2,
@@ -60,6 +59,7 @@ const AIAssistant = () => {
   const [uploading, setUploading] = useState(false);
   const [asking, setAsking] = useState(false);
   const [loadingHistory, setLoadingHistory] = useState(true);
+  const [showHistory, setShowHistory] = useState(false);
 
   const [error, setError] = useState("");
 
@@ -166,6 +166,7 @@ const AIAssistant = () => {
   // Open an existing conversation
   const handleOpenConversation = async (conversationId: string) => {
     setError("");
+    setShowHistory(false);
 
     try {
       const response = await getConversationById(conversationId);
@@ -327,30 +328,26 @@ const AIAssistant = () => {
   };
 
   return (
-    <div className="flex h-[calc(100vh-120px)] min-h-[600px] overflow-hidden rounded-2xl border border-white/10 bg-[#0B1220]">
+    <div className="flex min-h-[calc(100dvh-10rem)] flex-col overflow-hidden lg:h-[calc(100dvh-8rem)] lg:min-h-[37rem] lg:flex-row rounded-2xl border border-white/10 bg-[#0B1220]">
 
       {/* Conversation Sidebar */}
-      <aside className="flex w-64 shrink-0 flex-col border-r border-white/10 bg-[#111827]">
+      <aside className="flex min-w-0 shrink-0 flex-col border-b border-white/10 bg-[#111827] lg:w-56 lg:border-b-0 lg:border-r xl:w-64">
 
-        <div className="border-b border-white/10 p-4">
-          <h2 className="mb-4 flex items-center gap-2 font-bold text-white">
-            <Bot className="h-5 w-5 text-blue-400" />
-            CampusBook AI
-          </h2>
-
+        <div className="flex items-center gap-3 px-3 py-3 lg:border-b lg:border-white/10">
           <button
             onClick={handleNewChat}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-medium text-white transition hover:bg-blue-500"
+            className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-violet-600 px-3 py-2 text-sm font-medium text-white hover:bg-violet-500"
           >
-            <Plus className="h-4 w-4" />
-            New Chat
+            <Plus className="h-4 w-4" /> New chat
+          </button>
+          <button type="button" aria-controls="tutor-history" aria-expanded={showHistory}
+            onClick={() => setShowHistory(!showHistory)} className="rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-white/10 lg:hidden">
+            {showHistory ? "Hide history" : "Show history"}
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-3">
-          <p className="mb-3 px-2 text-xs font-semibold uppercase tracking-wider text-gray-500">
-            Recent Conversations
-          </p>
+        <div id="tutor-history" className={`max-h-64 flex-1 overflow-y-auto p-3 lg:block lg:max-h-none ${showHistory ? "block" : "hidden"}`}>
+          <p className="mb-3 px-2 text-xs font-semibold text-slate-400">Chat history</p>
 
           {loadingHistory ? (
             <div className="flex justify-center py-6">
@@ -389,7 +386,8 @@ const AIAssistant = () => {
                       handleDeleteConversation(conversation.id)
                     }
                     title="Delete conversation"
-                    className="rounded p-1 opacity-0 transition hover:bg-red-500/20 hover:text-red-400 group-hover:opacity-100"
+                    aria-label={`Delete ${conversation.title || "conversation"}`}
+                    className="rounded p-1 hover:bg-red-500/20 hover:text-red-400 focus-visible:outline-2 focus-visible:outline-violet-400"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -399,26 +397,12 @@ const AIAssistant = () => {
           )}
         </div>
 
-        <div className="border-t border-white/10 p-3 text-xs text-gray-500">
-          CampusBook AI Study Assistant
-        </div>
       </aside>
 
-      {/* Main Chat Area */}
-      <main className="flex min-w-0 flex-1 flex-col">
-
-        {/* Header */}
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-5 py-4">
-          <div>
-            <h1 className="font-semibold text-white">
-              AI Study Assistant
-            </h1>
-            <p className="text-xs text-gray-400">
-              Powered by Gemini and RAG
-            </p>
-          </div>
-
-          <Sparkles className="h-5 w-5 text-purple-400" />
+      <section aria-label="AI tutor chat" className="flex min-w-0 flex-1 flex-col">
+        <header className="border-b border-white/10 px-4 py-4 sm:px-5">
+          <h1 className="font-semibold text-white">AI Tutor</h1>
+          <p className="mt-1 text-sm text-slate-400">Select a course or PDF to ask questions about its material.</p>
         </header>
 
         {/* Document Selection */}
@@ -441,6 +425,7 @@ const AIAssistant = () => {
           </button>
 
           <select
+            aria-label="Study scope"
             value={selectedDocumentId}
             onChange={(event) => {
               setSelectedDocumentId(event.target.value);
@@ -581,6 +566,7 @@ const AIAssistant = () => {
           <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#111827] p-2">
 
             <input
+              aria-label="Question"
               value={question}
               onChange={(event) => setQuestion(event.target.value)}
               onKeyDown={(event) => {
@@ -605,7 +591,7 @@ const AIAssistant = () => {
                 asking
               }
               className="rounded-lg bg-blue-600 p-3 text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40"
-              title="Send message"
+              aria-label="Send message"
             >
               <Send className="h-5 w-5" />
             </button>
@@ -615,7 +601,7 @@ const AIAssistant = () => {
             CampusBook AI can make mistakes. Verify important academic information.
           </p>
         </div>
-      </main>
+      </section>
     </div>
   );
 };

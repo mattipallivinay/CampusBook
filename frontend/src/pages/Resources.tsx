@@ -1,40 +1,13 @@
 import { Link, useSearchParams } from "react-router-dom";
-import { BACKEND_API_URL } from "../config/api";
-
 import { useEffect, useState } from "react";
-import {
-  FileText,
-  Download,
-  Search,
-  Loader2,
-  BookOpen,
-  Calendar,
-} from "lucide-react";
-import axios from "axios";
-
-interface Resource {
-  id: string;
-  title: string;
-  description: string | null;
-  type: string;
-  fileUrl: string;
-  fileName: string;
-  createdAt: string;
-  aiDocument: { id: string } | null;
-  course: {
-    id: string;
-    title: string;
-    code: string;
-  };
-  uploader: {
-    name: string;
-    role: string;
-  };
-}
+import { FileText, Download, Search, Loader2, Calendar } from "lucide-react";
+import { getDocuments } from "../services/ai/aiService";
+import { getResources, type Resource } from "../services/resourceService";
 
 const Resources = () => {
   const [params] = useSearchParams();
   const courseId = params.get("course");
+  const [availableDocumentIds, setAvailableDocumentIds] = useState<Set<string>>(new Set());
   const [resources, setResources] = useState<Resource[]>([]);
   const [search, setSearch] = useState("");
   const [selectedType, setSelectedType] = useState("ALL");
@@ -42,34 +15,32 @@ const Resources = () => {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    const controller = new AbortController();
     const fetchResources = async () => {
       setLoading(true);
       setError("");
       try {
-        const token = localStorage.getItem("token");
-
-        const response = await axios.get(
-          courseId
-            ? `${BACKEND_API_URL}/resources/course/${encodeURIComponent(courseId)}`
-            : `${BACKEND_API_URL}/resources`,
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
-
-        setResources(response.data.data || []);
-      } catch (err) {
-        console.error("Resource loading failed:", err);
-        setError("Unable to load resources. Please try again.");
+        setResources(await getResources(courseId, controller.signal));
+      } catch {
+        if (!controller.signal.aborted) setError("Unable to load resources. Please try again.");
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
 
-    fetchResources();
+    void fetchResources();
+    return () => controller.abort();
   }, [courseId]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void getDocuments(controller.signal).then(response => {
+      if (!controller.signal.aborted) setAvailableDocumentIds(new Set(response.documents.map(
+        (document: { document_id: string }) => document.document_id
+      )));
+    }).catch(() => { /* Resource viewing stays available if the tutor is offline. */ });
+    return () => controller.abort();
+  }, []);
 
   const filteredResources = resources.filter((resource) => {
     const matchesSearch = [
@@ -93,14 +64,18 @@ const Resources = () => {
     <div className="space-y-8">
       <div>
         <h1 className="text-2xl font-bold text-white">
-          Academic Resources
+          {courseId && !loading && !error && resources[0] ? resources[0].course.title : "Study Resources"}
         </h1>
         <p className="mt-2 text-sm text-gray-400">
-          Access notes, assignments, presentations, and question papers.
+          {courseId ? "Browse materials for this course." : "Browse notes, assignments, presentations, and question papers."}
         </p>
       </div>
 
-      {courseId && resources.some(resource => resource.aiDocument) && (
+      {courseId && (
+        <Link to="/resources" className="block w-fit text-sm text-violet-300 hover:underline">View all resources</Link>
+      )}
+
+      {courseId && !loading && !error && resources.some(resource => resource.aiDocument && availableDocumentIds.has(resource.aiDocument.id)) && (
         <Link
           to={`/ai-assistant?course=${encodeURIComponent(courseId)}`}
           className="inline-block rounded-xl bg-violet-600 px-4 py-3 text-sm font-medium text-white hover:bg-violet-500"
@@ -109,28 +84,11 @@ const Resources = () => {
         </Link>
       )}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="rounded-2xl border border-white/10 bg-[#111827] p-5">
-          <FileText className="mb-3 h-7 w-7 text-violet-400" />
-          <p className="text-sm text-gray-400">Available Resources</p>
-          <h2 className="mt-1 text-2xl font-bold text-white">
-            {resources.length}
-          </h2>
-        </div>
-
-        <div className="rounded-2xl border border-white/10 bg-[#111827] p-5">
-          <BookOpen className="mb-3 h-7 w-7 text-blue-400" />
-          <p className="text-sm text-gray-400">Resource Categories</p>
-          <h2 className="mt-1 text-2xl font-bold text-white">
-            {new Set(resources.map((resource) => resource.type)).size}
-          </h2>
-        </div>
-      </div>
-
       <div className="flex flex-col gap-3 sm:flex-row">
         <div className="flex flex-1 items-center gap-3 rounded-xl border border-white/10 bg-[#111827] px-4 py-3">
           <Search className="h-5 w-5 text-gray-400" />
           <input
+            aria-label="Search resources"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search resources or courses..."
@@ -139,6 +97,7 @@ const Resources = () => {
         </div>
 
         <select
+          aria-label="Resource category"
           value={selectedType}
           onChange={(event) => setSelectedType(event.target.value)}
           className="rounded-xl border border-white/10 bg-[#111827] px-4 py-3 text-sm text-white outline-none"
@@ -177,7 +136,7 @@ const Resources = () => {
         </div>
       )}
 
-      {!loading && filteredResources.length > 0 && (
+      {!loading && !error && filteredResources.length > 0 && (
         <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
           {filteredResources.map((resource) => (
             <div
@@ -221,7 +180,7 @@ const Resources = () => {
                 <Download className="h-4 w-4" />
                 View / Download
               </a>
-              {resource.aiDocument && (
+              {resource.aiDocument && availableDocumentIds.has(resource.aiDocument.id) && (
                 <Link
                   to={`/ai-assistant?document=${resource.aiDocument.id}`}
                   className="mt-3 block rounded-xl border border-violet-500/40 px-4 py-3 text-center text-sm text-violet-300 hover:bg-violet-500/10"

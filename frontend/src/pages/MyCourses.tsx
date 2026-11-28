@@ -8,9 +8,10 @@ import axios from "axios";
 interface Course {
   id: string;
   title: string;
-  description: string;
-  code?: string;
-  credits?: number;
+  description: string | null;
+  code: string;
+  department: string | null;
+  semester: number | null;
 }
 
 interface Enrollment {
@@ -95,8 +96,9 @@ const MyCourses = () => {
             No courses enrolled yet
           </h2>
           <p className="mt-2 text-sm text-gray-400">
-            Explore available courses and enroll to see them here.
+            Browse the catalog to enroll in your subjects.
           </p>
+          <Link to="/course-catalog" className="mt-4 inline-block text-violet-300 hover:underline">Browse course catalog</Link>
         </div>
       )}
 
@@ -132,14 +134,14 @@ const MyCourses = () => {
                   {new Date(enrollment.enrolledAt).toLocaleDateString()}
                 </p>
 
-                {enrollment.course.credits !== undefined && (
+                {enrollment.course.semester !== null && (
                   <p className="mt-2 text-xs text-gray-400">
-                    Credits: {enrollment.course.credits}
+                    Semester: {enrollment.course.semester}
                   </p>
                 )}
               </div>
               <Link
-                to={`/resources?course=${enrollment.course.id}`}
+                to={`/resources?course=${encodeURIComponent(enrollment.course.id)}`}
                 className="mt-4 inline-block text-sm font-medium text-violet-400 hover:text-violet-300"
               >
                 View course resources

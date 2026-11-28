@@ -28,11 +28,13 @@ type Stat = {
 function StatsCards({ role = 'STUDENT' }: StatsCardsProps) {
   const [stats, setStats] = useState<Stat[]>([])
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     const loadStats = async () => {
       try {
         setLoading(true)
+        setFailed(false)
 
         let data
         let cards: Stat[] = []
@@ -56,7 +58,7 @@ function StatsCards({ role = 'STUDENT' }: StatsCardsProps) {
           cards = [
             { title: 'Enrolled Courses', value: data.enrolledCourses, icon: BookOpen },
             { title: 'Study Resources', value: data.studyResources, icon: FileText },
-            { title: 'AI Interactions', value: data.aiInteractions, icon: BrainCircuit },
+            { title: 'AI questions asked', value: data.aiInteractions, icon: BrainCircuit },
             { title: 'Marketplace Listings', value: data.marketplaceListings, icon: ShoppingBag },
           ]
         }
@@ -64,6 +66,7 @@ function StatsCards({ role = 'STUDENT' }: StatsCardsProps) {
         setStats(cards)
       } catch (error) {
         console.error('Failed to load dashboard statistics:', error)
+        setFailed(true)
       } finally {
         setLoading(false)
       }
@@ -75,6 +78,8 @@ function StatsCards({ role = 'STUDENT' }: StatsCardsProps) {
   if (loading) {
     return <p className="text-slate-400">Loading statistics...</p>
   }
+
+  if (failed) return <p role="alert" className="text-slate-300">Overview totals could not be loaded.</p>
 
   return (
     <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">

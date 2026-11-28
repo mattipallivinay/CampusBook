@@ -1,6 +1,6 @@
 
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { loginUser } from "../services/authService";
 
@@ -10,6 +10,7 @@ interface ApiErrorResponse {
 
 function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -23,7 +24,9 @@ function Login() {
 
     try {
       await loginUser(email, password);
-      navigate("/dashboard");
+      const from: unknown = location.state?.from;
+      const destination = typeof from === "string" && from.startsWith("/") && !from.startsWith("//") && !from.includes("\\") ? from : "/dashboard";
+      navigate(destination, { replace: true });
     } catch (err: unknown) {
       const errorMessage = axios.isAxiosError<ApiErrorResponse>(err)
         ? err.response?.data?.message
@@ -52,13 +55,15 @@ function Login() {
         </p>
 
         {error && (
-          <p className="mt-4 text-sm text-red-400">{error}</p>
+          <p role="alert" className="mt-4 text-sm text-red-400">{error}</p>
         )}
 
-        <label className="mt-6 block text-sm text-gray-300">
+        <label htmlFor="email" className="mt-6 block text-sm text-gray-300">
           Email
         </label>
         <input
+          id="email"
+          autoComplete="username"
           type="email"
           required
           value={email}
@@ -67,10 +72,12 @@ function Login() {
           placeholder="Enter your email"
         />
 
-        <label className="mt-4 block text-sm text-gray-300">
+        <label htmlFor="password" className="mt-4 block text-sm text-gray-300">
           Password
         </label>
         <input
+          id="password"
+          autoComplete="current-password"
           type="password"
           required
           value={password}

@@ -1,72 +1,31 @@
-
-import { useEffect, useState } from 'react'
+import { Link, useOutletContext } from 'react-router-dom'
 import StatsCards from '../components/dashboard/StatsCards'
 import RecentResources from '../components/dashboard/RecentResources'
 import AIAssistantCard from '../components/dashboard/AIAssistantCard'
-import { getCurrentUser, type UserProfile } from '../services/settingsService'
+import type { UserProfile } from '../services/settingsService'
+
+const workspaceAction = {
+  STUDENT: { path: '/courses', label: 'Go to My Courses', description: 'Open course materials and pick up studying.' },
+  FACULTY: { path: '/faculty-resources', label: 'Manage resource uploads', description: 'Publish course PDFs and check their indexing status.' },
+  ADMIN: { path: '/course-catalog', label: 'View the course catalog', description: 'Review the courses available on CampusBook.' },
+}
 
 function Dashboard() {
-  const [user, setUser] = useState<UserProfile | null>(null)
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    const loadUser = async () => {
-      try {
-        const profile = await getCurrentUser()
-        setUser(profile)
-      } catch (error) {
-        console.error('Failed to load dashboard user:', error)
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    void loadUser()
-  }, [])
-
-  if (loading) {
-    return <p className="text-slate-400">Loading dashboard...</p>
-  }
-
-  const role = user?.role
-
-  const welcomeMessage = {
-    STUDENT: 'Your academic journey, organized in one place.',
-    FACULTY: 'Manage your courses and support your students.',
-    ADMIN: 'Monitor and manage your CampusBook platform.',
-  }
+  const user = useOutletContext<UserProfile>()
+  const action = workspaceAction[user.role]
 
   return (
-    <div className="space-y-8">
-      <section>
-        <h1 className="text-2xl font-bold text-white">
-          Welcome{user ? `, ${user.name}` : ''} 👋
-        </h1>
-
-        <p className="mt-2 text-sm text-slate-400">
-          {role ? welcomeMessage[role] : 'Welcome to CampusBook.'}
-        </p>
-
-        {role && (
-          <span className="mt-3 inline-block rounded-full bg-indigo-500/10 px-3 py-1 text-xs font-semibold text-indigo-400">
-            {role}
-          </span>
-        )}
+    <div className="space-y-6">
+      <section className="rounded-2xl border border-white/10 bg-slate-900 p-5 sm:p-7">
+        <h1 className="break-words text-2xl font-bold text-white sm:text-3xl">Welcome, {user.name}</h1>
+        <p className="mt-2 text-sm text-slate-300">{action.description}</p>
+        <Link to={action.path} className="mt-4 inline-block rounded-xl bg-violet-600 px-4 py-3 text-sm font-semibold hover:bg-violet-500">{action.label}</Link>
       </section>
-
-      <StatsCards role={user?.role} />
-
-      {role === 'STUDENT' && (
-  <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-    <div className="xl:col-span-2">
-      <RecentResources />
-    </div>
-
-    <div>
-      <AIAssistantCard />
-    </div>
-  </div>
-)}
+      <StatsCards role={user.role} />
+      <div className="grid gap-5 xl:grid-cols-[2fr_1fr]">
+        <RecentResources />
+        <AIAssistantCard />
+      </div>
     </div>
   )
 }

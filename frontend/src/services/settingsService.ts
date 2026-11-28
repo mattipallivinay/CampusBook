@@ -27,10 +27,6 @@ settingsApi.interceptors.request.use((config) => {
   return config
 })
 
-export const getMyProfile = async () => {
-  const response = await settingsApi.get('/me')
-  return response.data
-}
 export const getCurrentUser = async (): Promise<UserProfile> => {
     const response = await settingsApi.get('/me')
     return response.data.data

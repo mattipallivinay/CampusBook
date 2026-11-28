@@ -1,92 +1,35 @@
+import { useState } from 'react'
+import { GraduationCap, Menu, X } from 'lucide-react'
+import { Link, NavLink } from 'react-router-dom'
+import { navigation } from '../../config/navigation'
+import type { UserProfile } from '../../services/settingsService'
 
-import {
-  LayoutDashboard,
-  BookOpen,
-  ShoppingBag,
-  BrainCircuit,
-  FileText,
-  Settings,
-  GraduationCap,
-  Library,
-  Upload,
-} from "lucide-react";
+function Sidebar({ role }: { role: UserProfile['role'] }) {
+  const [open, setOpen] = useState(false)
 
-import { NavLink } from "react-router-dom";
-
-const menuItems = [
-  { name: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
-  { name: "My Courses", path: "/courses", icon: GraduationCap },
-  { name: "Course Catalog", path: "/course-catalog", icon: Library },
-  { name: "Resources", path: "/resources", icon: FileText },
-  {
-    name: "Faculty Resources",
-    path: "/faculty-resources",
-    icon: Upload,
-  },
-  { name: "AI Assistant", path: "/ai-assistant", icon: BrainCircuit },
-  { name: "Marketplace", path: "/marketplace", icon: ShoppingBag },
-  { name: "Study Library", path: "/study-library", icon: BookOpen },
-];
-
-function Sidebar() {
   return (
-    <aside className="flex h-screen w-64 shrink-0 flex-col border-r border-white/10 bg-slate-900 p-5">
-
-      <div className="mb-10 flex items-center gap-3">
-        <div className="rounded-xl bg-violet-600 p-2">
-          <GraduationCap size={25} />
-        </div>
-
-        <div>
-          <h1 className="text-xl font-bold text-white">CampusBook</h1>
-          <p className="text-xs text-slate-400">Learning Platform</p>
-        </div>
+    <aside className="border-b border-white/10 bg-slate-900 p-4 md:sticky md:top-0 md:h-dvh md:w-56 md:shrink-0 md:overflow-y-auto md:border-b-0 md:border-r lg:w-64 lg:p-5">
+      <div className="flex items-center justify-between gap-3">
+        <Link to="/dashboard" onClick={() => setOpen(false)} className="flex items-center gap-3 font-bold text-white focus-visible:outline-2 focus-visible:outline-violet-400">
+          <span className="rounded-xl bg-violet-600 p-2"><GraduationCap size={24} /></span>
+          CampusBook
+        </Link>
+        <button type="button" className="rounded-lg p-2 text-slate-200 hover:bg-white/10 md:hidden"
+          aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open}
+          aria-controls="workspace-navigation" onClick={() => setOpen(!open)}>
+          {open ? <X size={22} /> : <Menu size={22} />}
+        </button>
       </div>
-
-      <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-slate-500">
-        Workspace
-      </p>
-
-      <nav className="flex-1 space-y-2">
-        {menuItems.map((item) => {
-          const Icon = item.icon;
-
-          return (
-            <NavLink
-              key={item.name}
-              to={item.path}
-              end={item.path === "/dashboard"}
-              className={({ isActive }) =>
-                `flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm transition ${
-                  isActive
-                    ? "bg-violet-600 text-white"
-                    : "text-slate-400 hover:bg-white/5 hover:text-white"
-                }`
-              }
-            >
-              <Icon size={19} />
-              {item.name}
-            </NavLink>
-          );
-        })}
+      <nav id="workspace-navigation" aria-label="Workspace" className={`mt-4 space-y-1 md:mt-8 md:block ${open ? 'block' : 'hidden'}`}>
+        {navigation.filter(item => !item.roles || item.roles.includes(role)).map(({ path, label, icon: Icon }) => (
+          <NavLink key={path} to={path} onClick={() => setOpen(false)}
+            className={({ isActive }) => `flex items-center gap-3 rounded-xl px-3 py-3 text-sm focus-visible:outline-2 focus-visible:outline-violet-400 ${isActive ? 'bg-violet-600 text-white' : 'text-slate-300 hover:bg-white/5 hover:text-white'}`}>
+            <Icon size={19} aria-hidden="true" />{label}
+          </NavLink>
+        ))}
       </nav>
-
-      <NavLink
-        to="/settings"
-        className={({ isActive }) =>
-          `flex items-center gap-3 rounded-xl px-4 py-3 text-sm transition ${
-            isActive
-              ? "bg-violet-600 text-white"
-              : "text-slate-400 hover:bg-white/5 hover:text-white"
-          }`
-        }
-      >
-        <Settings size={19} />
-        Settings
-      </NavLink>
-
     </aside>
-  );
+  )
 }
 
-export default Sidebar;
+export default Sidebar

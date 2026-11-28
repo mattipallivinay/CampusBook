@@ -26,8 +26,8 @@ export const uploadDocument = async (file: File) => {
   return response.data;
 };
 
-export const getDocuments = async () => {
-  const response = await backendApi.get("/ai/documents");
+export const getDocuments = async (signal?: AbortSignal) => {
+  const response = await backendApi.get("/ai/documents", { signal });
   return response.data;
 };
 

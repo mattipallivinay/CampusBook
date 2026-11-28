@@ -33,7 +33,7 @@ router.get(
 router.get(
   '/my-resources',
   authenticateToken,
-  authorizeRoles('FACULTY'),
+  authorizeRoles('FACULTY', 'ADMIN'),
   getMyResources
 )
 
