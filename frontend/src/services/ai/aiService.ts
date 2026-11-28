@@ -1,15 +1,5 @@
-
 import axios from "axios";
-
-// FastAPI AI service
-const AI_API_URL = "http://localhost:8000/api/ai";
-
-// Node.js backend
-const BACKEND_API_URL = "http://localhost:5000/api";
-
-const aiApi = axios.create({
-  baseURL: AI_API_URL,
-});
+import { BACKEND_API_URL } from "../../config/api";
 
 const backendApi = axios.create({
   baseURL: BACKEND_API_URL,
@@ -32,17 +22,17 @@ export const uploadDocument = async (file: File) => {
   const formData = new FormData();
   formData.append("file", file);
 
-  const response = await aiApi.post("/upload", formData);
+  const response = await backendApi.post("/ai/upload", formData);
   return response.data;
 };
 
 export const getDocuments = async () => {
-  const response = await aiApi.get("/documents");
+  const response = await backendApi.get("/ai/documents");
   return response.data;
 };
 
 export const deleteDocument = async (documentId: string) => {
-  const response = await aiApi.delete(`/documents/${documentId}`);
+  const response = await backendApi.delete(`/ai/documents/${documentId}`);
   return response.data;
 };
 

@@ -1,7 +1,8 @@
+import { BACKEND_API_URL } from "../config/api";
 
 import axios from "axios";
 
-const API_URL = "http://localhost:5000/api/users";
+const API_URL = `${BACKEND_API_URL}/users`;
 
 const authApi = axios.create({
   baseURL: API_URL,

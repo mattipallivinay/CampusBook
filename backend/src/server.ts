@@ -1,7 +1,7 @@
 import express from 'express'
 import cors from 'cors'
 import helmet from 'helmet'
-import dotenv from 'dotenv'
+import 'dotenv/config'
 import prisma from './config/prisma.js'
 import userRoutes from './routes/user.routes.js'
 import courseRoutes from './routes/course.routes.js'
@@ -9,9 +9,9 @@ import enrollmentRoutes from './routes/enrollment.routes.js'
 import resourceRoutes from './routes/resource.routes.js'
 import conversationRoutes from './routes/conversation.routes.js'
 import marketplaceRoutes from './routes/marketplace.routes.js'
+import aiDocumentRoutes from './routes/aiDocument.routes.js'
 import dashboardRoutes from './routes/dashboard.routes.js'
 
-dotenv.config()
 
 const app = express()
 const PORT = process.env.PORT || 5000
@@ -28,6 +28,7 @@ app.use('/api/courses', courseRoutes)
 app.use('/api/enrollments', enrollmentRoutes)
 app.use('/api/resources', resourceRoutes)
 app.use('/api/conversations', conversationRoutes)
+app.use('/api/ai', aiDocumentRoutes)
 app.use('/api/marketplace', marketplaceRoutes)
 app.use('/api/dashboard', dashboardRoutes)
 

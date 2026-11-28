@@ -1,3 +1,4 @@
+import { BACKEND_API_URL } from "../config/api";
 
 import { useEffect, useState } from "react";
 import {
@@ -42,7 +43,7 @@ const Resources = () => {
         const token = localStorage.getItem("token");
 
         const response = await axios.get(
-          "http://localhost:5000/api/resources",
+          `${BACKEND_API_URL}/resources`,
           {
             headers: {
               Authorization: `Bearer ${token}`,

@@ -1,3 +1,4 @@
+import { BACKEND_API_URL } from "../config/api";
 
 import axios from 'axios'
 export interface UserProfile {
@@ -10,7 +11,7 @@ export interface UserProfile {
   }
 
 const settingsApi = axios.create({
-  baseURL: 'http://localhost:5000/api/users',
+  baseURL: `${BACKEND_API_URL}/users`,
   headers: {
     'Content-Type': 'application/json',
   },

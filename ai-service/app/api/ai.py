@@ -1,151 +1,82 @@
-
+import logging
 import os
 import tempfile
-import uuid
+from pathlib import Path
+from secrets import compare_digest
+from typing import Annotated
+from uuid import UUID
 
-from fastapi import APIRouter, UploadFile, File, HTTPException
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, UploadFile
 from pydantic import BaseModel
+from pypdf.errors import PdfReadError
 
 from app.rag import state
+from app.rag.index_storage import delete_document_storage
 from app.rag.ingestion import ingest_pdf
 from app.rag.qa_service import answer_question
-from app.rag.document_registry import (
-    register_document,
-    get_all_documents,
-    get_document,
-    remove_document,
-    delete_document_storage
-)
 
-router = APIRouter(prefix="/api/ai", tags=["CampusBook AI"])
+logger = logging.getLogger(__name__)
+MAX_PDF_BYTES = 10 * 1024 * 1024
+
+
+def require_service_key(x_ai_service_key: Annotated[str | None, Header()] = None):
+    expected = os.getenv("AI_SERVICE_KEY")
+    if not expected or not x_ai_service_key or not compare_digest(
+        expected.encode(), x_ai_service_key.encode()
+    ):
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
+
+router = APIRouter(prefix="/api/ai", dependencies=[Depends(require_service_key)])
 
 
 class QuestionRequest(BaseModel):
     question: str
-    document_id: str
+    document_id: UUID
 
 
 @router.post("/upload")
-def upload_document(file: UploadFile = File(...)):
+def upload_document(document_id: Annotated[UUID, Form()], file: Annotated[UploadFile, File()]):
     if not file.filename or not file.filename.lower().endswith(".pdf"):
-        raise HTTPException(
-            status_code=400,
-            detail="Only PDF files are supported"
-        )
+        raise HTTPException(status_code=400, detail="Only PDF files are supported")
 
-    temp_path = None
+    content = file.file.read(MAX_PDF_BYTES + 1)
+    if len(content) > MAX_PDF_BYTES:
+        raise HTTPException(status_code=413, detail="PDF exceeds the upload limit")
+    if not content.startswith(b"%PDF-"):
+        raise HTTPException(status_code=400, detail="Invalid PDF")
 
+    index_id = str(document_id)
     try:
-        with tempfile.NamedTemporaryFile(
-            delete=False,
-            suffix=".pdf"
-        ) as temp_file:
-            temp_path = temp_file.name
-            temp_file.write(file.file.read())
-
-        document_id = str(uuid.uuid4())
-        result = ingest_pdf(temp_path, document_id)
-        state.vector_stores[document_id] = result["vector_store"]
-        document = register_document(
-    document_id=document_id,
-    filename=file.filename,
-    total_pages=result["total_pages"],
-    total_chunks=result["total_chunks"]
-        )
-
-        return {
-    "success": True,
-    "message": result["message"],
-    "document_id": result["document_id"],
-    "document": document,
-    "total_pages": result["total_pages"],
-    "total_chunks": result["total_chunks"]
-        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "upload.pdf"
+            path.write_bytes(content)
+            result = ingest_pdf(str(path), index_id)
+        state.vector_stores[index_id] = result["vector_store"]
+    except (PdfReadError, ValueError) as error:
+        raise HTTPException(status_code=400, detail="Could not extract text from this PDF") from error
     except Exception as error:
-        raise HTTPException(
-            status_code=500,
-            detail=str(error)
-        )
+        logger.exception("PDF indexing failed for %s", index_id)
+        raise HTTPException(status_code=500, detail="PDF indexing failed") from error
 
-    finally:
-        if temp_path and os.path.exists(temp_path):
-            os.remove(temp_path)
-
-@router.get("/documents")
-def list_documents():
-
-    try:
-        documents = get_all_documents()
-
-        return {
-            "success": True,
-            "total_documents": len(documents),
-            "documents": documents
-        }
-
-    except Exception as error:
-        raise HTTPException(
-            status_code=500,
-            detail=str(error)
-        )
+    return {"total_pages": result["total_pages"], "total_chunks": result["total_chunks"]}
 
 
-@router.delete("/documents/{document_id}")
-def delete_document(document_id: str):
-
-    document = get_document(document_id)
-
-    if document is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Document not found."
-        )
-
-    try:
-        # Remove the saved FAISS index
-        delete_document_storage(document_id)
-
-        # Remove the in-memory vector store
-        state.vector_stores.pop(document_id, None)
-
-        # Remove document metadata
-        remove_document(document_id)
-
-        return {
-            "success": True,
-            "message": "Document and its associated data deleted successfully.",
-            "document_id": document_id
-        }
-
-    except Exception as error:
-        raise HTTPException(
-            status_code=500,
-            detail=str(error)
-        )
+@router.delete("/documents/{document_id}", status_code=204)
+def delete_document(document_id: UUID):
+    index_id = str(document_id)
+    delete_document_storage(index_id)
+    state.vector_stores.pop(index_id, None)
 
 
 @router.post("/ask")
 def ask_question(request: QuestionRequest):
-
-    vector_store = state.vector_stores.get(request.document_id)
-
+    vector_store = state.vector_stores.get(str(request.document_id))
     if vector_store is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Document not found. Please upload the PDF first."
-        )
+        raise HTTPException(status_code=404, detail="Document not found")
 
     try:
-        result = answer_question(
-            vector_store,
-            request.question
-        )
-
-        return {
-            "success": True,
-            "data": result
-        }
-
+        return {"success": True, "data": answer_question(vector_store, request.question)}
     except Exception as error:
-        raise HTTPException(status_code=500, detail=str(error))
-
+        logger.exception("Answer generation failed")
+        raise HTTPException(status_code=500, detail="Answer generation failed") from error

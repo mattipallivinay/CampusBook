@@ -1,3 +1,4 @@
+import { BACKEND_API_URL } from "../config/api";
 
 import { useEffect, useState } from "react";
 import { BookOpen, Search, Loader2, CheckCircle } from "lucide-react";
@@ -24,7 +25,7 @@ interface ApiErrorResponse {
   message?: string;
 }
 
-const API = "http://localhost:5000/api";
+const API = BACKEND_API_URL;
 
 const getHeaders = () => ({
   Authorization: `Bearer ${localStorage.getItem("token")}`,

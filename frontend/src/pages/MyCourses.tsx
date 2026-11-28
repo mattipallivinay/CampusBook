@@ -1,3 +1,4 @@
+import { BACKEND_API_URL } from "../config/api";
 
 import { useEffect, useState } from "react";
 import { BookOpen, GraduationCap, Loader2 } from "lucide-react";
@@ -28,7 +29,7 @@ const MyCourses = () => {
         const token = localStorage.getItem("token");
 
         const response = await axios.get(
-          "http://localhost:5000/api/enrollments/my-courses",
+          `${BACKEND_API_URL}/enrollments/my-courses`,
           {
             headers: {
               Authorization: `Bearer ${token}`,

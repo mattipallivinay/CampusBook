@@ -13,6 +13,9 @@ def extract_text_from_pdf(file_path: str) -> list[dict]:
         raise ValueError("Only PDF files are supported.")
 
     reader = PdfReader(str(path))
+    if len(reader.pages) > 200:
+        raise ValueError("PDF files must have at most 200 pages.")
+
     extracted_pages = []
 
     for page_number, page in enumerate(reader.pages, start=1):

@@ -187,103 +187,77 @@ CampusBook/
 
 ## ⚙️ Installation and Setup
 
-### 1. Prerequisites
+### Prerequisites
 
-Make sure the following tools are installed:
-
-- Node.js and npm
-- Python 3.11+
-- PostgreSQL
-- Git
-- Google Gemini API key
-- Cloudinary account
-
-### 2. Clone the Repository
+Install Node.js 24, npm, Python 3.12, PostgreSQL and Git. Create a local
+PostgreSQL database named `campusbook` and have Cloudinary and Gemini credentials
+available.
 
 ```bash
 git clone https://github.com/mattipallivinay/CampusBook.git
-
 cd CampusBook
 ```
 
-### 3. Frontend Setup
+In each service directory, copy `.env.example` to `.env` (use `cp` on Linux
+or macOS and `Copy-Item` in PowerShell). Fill in the local PostgreSQL URL,
+JWT secret and Cloudinary credentials in `backend/.env`, and set
+`GOOGLE_API_KEY` in `ai-service/.env`. Set the same randomly generated
+`AI_SERVICE_KEY` in both server environments.
 
-```bash
-cd frontend
+### Start the backend
 
-npm install
-
-npm run dev
-```
-
-Frontend development server:
-
-```text
-http://localhost:5173
-```
-
-### 4. Backend Setup
+From the repository root, in the first terminal:
 
 ```bash
 cd backend
-
-npm install
+npm ci
+npm run generate
+npx prisma migrate deploy --schema ../database/prisma/schema.prisma
+npm run dev
 ```
 
-Configure your backend environment variables in `backend/.env` before starting the API.
+### Start the AI service
 
-### 5. AI Service Setup
+From the repository root, in a second terminal:
 
 ```bash
 cd ai-service
-
-python -m venv venv
+python -m venv .venv
 ```
 
-Activate the virtual environment:
-
-**Windows:**
-
-```powershell
-.\venv\Scripts\Activate.ps1
-```
-
-Install dependencies:
+Activate the virtual environment with `source .venv/bin/activate` on Linux or
+macOS or `.\.venv\Scripts\Activate.ps1` in PowerShell. Then run:
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
+python -m uvicorn app.main:app --reload --port 8000
 ```
 
-Configure the required Gemini API key in `ai-service/.env`.
+The embedding model is downloaded on first use. Keep FastAPI on a private network in
+deployments. The browser sends document requests to Express.
 
-Start the AI service:
+### Start the frontend
+
+From the repository root, in a third terminal:
 
 ```bash
-uvicorn app.main:app --reload --port 8000
+cd frontend
+npm ci
+npm run dev
 ```
-
-AI service:
-
-```text
-http://localhost:8000
-```
-
-### 6. Database Configuration
-
-- Install and start PostgreSQL.
-- Create a PostgreSQL database for CampusBook.
-- Configure the database connection string in `backend/.env`.
-- Apply the Prisma migrations using the project's configured Prisma schema and migration setup.
-
-**Important:** Never commit `.env` files, API keys, database passwords, JWT secrets, or other credentials to GitHub.
-
-## 🌐 Development Services
 
 | Service | Local URL |
 |---|---|
 | Frontend | http://localhost:5173 |
-| Backend API | http://localhost:5000 |
-| AI Service | http://localhost:8000 |
+| Backend health check | http://localhost:5000/api/health |
+| AI health check | http://localhost:8000/health |
+
+If using different URLs, set `VITE_BACKEND_API_URL` before starting Vite or
+building the frontend, `FRONTEND_URL` in the Express environment to the browser
+origin, and `AI_SERVICE_URL` to the private FastAPI origin.
+
+Existing AI uploads predate ownership tracking and must be uploaded again.
+Previously saved chats remain readable. Uploading a PDF again starts a new chat.
 
 ## 🔐 Security
 

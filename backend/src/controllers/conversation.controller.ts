@@ -1,7 +1,7 @@
 
 import { Request, Response } from 'express'
 import prisma from '../config/prisma.js'
-import axios from 'axios'
+import { aiService } from '../services/ai.service.js'
 
 interface AuthRequest extends Request {
   user?: {
@@ -26,11 +26,22 @@ export const createConversation = async (
       })
     }
 
+    if (typeof documentId !== 'string' || !documentId) {
+      return res.status(400).json({ success: false, message: 'Document ID is required' })
+    }
+
+    const document = await prisma.aIDocument.findFirst({
+      where: { id: documentId, ownerId: userId },
+    })
+    if (!document) {
+      return res.status(404).json({ success: false, message: 'Document not found' })
+    }
+
     const conversation = await prisma.aIConversation.create({
       data: {
         userId,
         title: title?.trim() || 'New Chat',
-        documentId: documentId || null,
+        documentId: document.id,
       },
     })
 
@@ -238,6 +249,16 @@ export const sendMessage = async (
       })
     }
 
+    const document = await prisma.aIDocument.findFirst({
+      where: { id: conversation.documentId, ownerId: userId },
+    })
+    if (!document) {
+      return res.status(404).json({
+        success: false,
+        message: 'Document is unavailable. Upload it again to start a new chat.',
+      })
+    }
+
     const userMessage = await prisma.aIMessage.create({
       data: {
         conversationId: id,
@@ -247,13 +268,12 @@ export const sendMessage = async (
     })
 
     try {
-      const aiResponse = await axios.post(
-        `${process.env.AI_SERVICE_URL || 'http://localhost:8000'}/api/ai/ask`,
+      const aiResponse = await aiService().post(
+        '/ask',
         {
           question: question.trim(),
-          document_id: conversation.documentId,
-        },
-        { timeout: 120000 }
+          document_id: document.id,
+        }
       )
 
       const answer = aiResponse.data?.data?.answer
@@ -286,8 +306,8 @@ export const sendMessage = async (
         answer,
         sources: aiResponse.data?.data?.sources || [],
       })
-    } catch (aiError) {
-      console.error('AI service error:', aiError)
+    } catch {
+      console.error('AI response failed for conversation', id)
 
       return res.status(502).json({
         success: false,

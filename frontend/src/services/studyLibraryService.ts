@@ -1,8 +1,9 @@
+import { BACKEND_API_URL } from "../config/api";
 
 import axios from 'axios'
 
 const libraryApi = axios.create({
-  baseURL: 'http://localhost:5000/api/resources',
+  baseURL: `${BACKEND_API_URL}/resources`,
   headers: {
     'Content-Type': 'application/json',
   },

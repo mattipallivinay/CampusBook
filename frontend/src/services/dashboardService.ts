@@ -1,8 +1,9 @@
+import { BACKEND_API_URL } from "../config/api";
 
 import axios from 'axios'
 
 const dashboardApi = axios.create({
-  baseURL: 'http://localhost:5000/api/dashboard',
+  baseURL: `${BACKEND_API_URL}/dashboard`,
   headers: {
     'Content-Type': 'application/json',
   },

@@ -26,6 +26,7 @@ model User {
   resources Resource[]
   listings MarketplaceListing[]
   aiConversations AIConversation[]
+  aiDocuments AIDocument[]
   notifications Notification[]
 }
 model Course {
@@ -147,4 +148,16 @@ model Notification {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, isRead])
+}
+model AIDocument {
+  id          String   @id @default(uuid())
+  ownerId     String
+  filename    String
+  totalPages  Int
+  totalChunks Int
+  createdAt   DateTime @default(now())
+
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId, createdAt])
 }

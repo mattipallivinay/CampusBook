@@ -10,7 +10,6 @@
         "dev": "tsx watch src/server.ts",
         "build": "tsc",
         "start": "node dist/server.js",
-        "postinstall": "prisma skills sync || exit 0",
         "generate": "prisma generate --schema ../database/prisma/schema.prisma"
     },
     "private": true,

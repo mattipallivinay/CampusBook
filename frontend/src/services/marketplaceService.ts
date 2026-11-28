@@ -1,6 +1,7 @@
+import { BACKEND_API_URL } from "../config/api";
 import axios from 'axios'
 
-const API_URL = 'http://localhost:5000/api/marketplace'
+const API_URL = `${BACKEND_API_URL}/marketplace`
 
 const marketplaceApi = axios.create({
   baseURL: API_URL,
