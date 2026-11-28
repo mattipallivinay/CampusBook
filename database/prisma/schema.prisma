@@ -73,6 +73,9 @@ model Resource {
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 
+  aiIndexStatus AIIndexStatus?
+  aiDocument AIDocument?
+
   uploader User   @relation(fields: [uploadedBy], references: [id])
   course   Course @relation(fields: [courseId], references: [id])
 
@@ -126,6 +129,7 @@ model AIMessage {
   conversationId String
   role           MessageRole
   content        String
+  sources        Json?
   createdAt      DateTime      @default(now())
 
   conversation AIConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
@@ -149,6 +153,12 @@ model Notification {
 
   @@index([userId, isRead])
 }
+enum AIIndexStatus {
+  PROCESSING
+  READY
+  FAILED
+}
+
 model AIDocument {
   id          String   @id @default(uuid())
   ownerId     String
@@ -157,6 +167,8 @@ model AIDocument {
   totalChunks Int
   createdAt   DateTime @default(now())
 
+  resourceId String? @unique
+  resource Resource? @relation(fields: [resourceId], references: [id], onDelete: Cascade)
   owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
 
   @@index([ownerId, createdAt])

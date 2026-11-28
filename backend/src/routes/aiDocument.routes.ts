@@ -5,6 +5,7 @@ import multer from 'multer'
 import prisma from '../config/prisma.js'
 import { authenticateToken, type AuthRequest } from '../middleware/auth.middleware.js'
 import { aiService } from '../services/ai.service.js'
+import { accessibleDocuments, discardPdfIndex, indexPdf } from '../services/aiDocument.service.js'
 
 const router = Router()
 const upload = multer({ limits: { fileSize: 10 * 1024 * 1024, files: 1, fields: 0 } })
@@ -14,6 +15,7 @@ function serializeDocument(document: {
   filename: string
   totalPages: number
   totalChunks: number
+  resource?: { fileUrl: string; title: string } | null
   createdAt: Date
 }) {
   return {
@@ -22,6 +24,7 @@ function serializeDocument(document: {
     total_pages: document.totalPages,
     total_chunks: document.totalChunks,
     uploaded_at: document.createdAt.toISOString(),
+    resource: document.resource ?? null,
   }
 }
 
@@ -29,7 +32,8 @@ router.use(authenticateToken)
 
 router.get('/documents', async (req: AuthRequest, res) => {
   const rows = await prisma.aIDocument.findMany({
-    where: { ownerId: req.user!.userId },
+    where: accessibleDocuments(req.user!),
+    include: { resource: { select: { title: true, fileUrl: true } } },
     orderBy: { createdAt: 'desc' },
   })
   res.json({ success: true, documents: rows.map(serializeDocument) })
@@ -54,18 +58,14 @@ router.post('/upload', (req, res, next) => {
   }
 
   const id = randomUUID()
-  const form = new FormData()
-  form.append('document_id', id)
-  form.append('file', new Blob([new Uint8Array(file.buffer)], { type: 'application/pdf' }), file.originalname)
   try {
-    const { data } = await aiService().post('/upload', form)
+    const metadata = await indexPdf(id, file)
     const row = await prisma.aIDocument.create({
       data: {
         id,
         ownerId: req.user!.userId,
         filename: file.originalname,
-        totalPages: data.total_pages,
-        totalChunks: data.total_chunks,
+        ...metadata,
       },
     })
     return res.status(201).json({ success: true, document_id: id, document: serializeDocument(row) })
@@ -74,11 +74,7 @@ router.post('/upload', (req, res, next) => {
     if (status === 400 || status === 413 || status === 422) {
       return res.status(status).json({ message: 'Upload a readable PDF with at most 200 pages and 10 MB' })
     }
-    try {
-      await aiService().delete(`/documents/${id}`)
-    } catch {
-      console.error('AI index cleanup failed for document', id)
-    }
+    await discardPdfIndex(id)
     return res.status(502).json({ message: 'Could not index the PDF. Please try again.' })
   }
 })
@@ -87,7 +83,7 @@ router.delete('/documents/:id', async (req: AuthRequest, res) => {
   const id = req.params.id
   if (typeof id !== 'string') return res.sendStatus(404)
   const ownerId = req.user!.userId
-  const row = await prisma.aIDocument.findFirst({ where: { id, ownerId } })
+  const row = await prisma.aIDocument.findFirst({ where: { id, ownerId, resourceId: null } })
   if (!row) return res.status(404).json({ message: 'Document not found' })
 
   try {
@@ -95,7 +91,7 @@ router.delete('/documents/:id', async (req: AuthRequest, res) => {
   } catch {
     return res.status(502).json({ message: 'Could not remove the document. Please try again.' })
   }
-  await prisma.aIDocument.deleteMany({ where: { id: row.id, ownerId } })
+  await prisma.aIDocument.deleteMany({ where: { id: row.id, ownerId, resourceId: null } })
   return res.json({ success: true, document_id: row.id })
 })
 

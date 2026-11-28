@@ -13,7 +13,23 @@ test('document and chat routes isolate two accounts', async (t) => {
   process.env.AI_SERVICE_KEY = 'test-only-service-key'
   const documents = []
   const conversations = []
-  const matches = (row, where) => Object.entries(where).every(([key, value]) => row[key] === value)
+  const courseDocumentId = 'course-pdf'
+  const coursePdf = {
+    id: courseDocumentId,
+    ownerId: 'faculty',
+    resourceId: 'resource',
+    resource: { title: 'Lecture notes', fileUrl: 'https://example.test/lecture.pdf' },
+    filename: 'lecture.pdf',
+    createdAt: new Date(),
+  }
+  const matches = (row, where) => Object.entries(where).every(([key, value]) => {
+    if (key === 'OR') return value.some(condition => matches(row, condition))
+    if (key === 'resource') {
+      if (value.isNot === null) return Boolean(row.resourceId)
+      return row.resourceId && value.course.enrollments.some.userId === 'alice'
+    }
+    return row[key] === value
+  })
   const ai = express()
   ai.use((req, res, next) => {
     if (req.get('X-AI-Service-Key') !== process.env.AI_SERVICE_KEY) return res.sendStatus(401)
@@ -21,7 +37,7 @@ test('document and chat routes isolate two accounts', async (t) => {
   })
   ai.post('/api/ai/upload', (req, res) => res.json({ total_pages: 1, total_chunks: 1 }))
   ai.use(express.json())
-  ai.post('/api/ai/ask', (req, res) => res.json({ data: { answer: 'Example answer', sources: [] } }))
+  ai.post('/api/ai/ask', (req, res) => res.json({ data: { answer: 'Example answer', sources: [{ page_number: 2 }, { page_number: 2 }] } }))
   ai.delete('/api/ai/documents/:id', (req, res) => res.sendStatus(204))
   const aiServer = ai.listen(0, '127.0.0.1')
   t.after(() => aiServer.close())
@@ -29,7 +45,7 @@ test('document and chat routes isolate two accounts', async (t) => {
   process.env.AI_SERVICE_URL = `http://127.0.0.1:${aiServer.address().port}`
 
   prisma.aIDocument.create = async ({ data }) => {
-    const row = { ...data, createdAt: new Date() }
+    const row = { ...data, resourceId: null, createdAt: new Date() }
     documents.push(row)
     return row
   }
@@ -47,7 +63,12 @@ test('document and chat routes isolate two accounts', async (t) => {
   prisma.aIConversation.findFirst = async ({ where }) => conversations.find(row => matches(row, where))
 
   prisma.aIConversation.update = async () => {}
-  prisma.aIMessage.create = async ({ data }) => ({ ...data, id: data.role })
+  const savedMessages = []
+  prisma.aIMessage.create = async ({ data }) => {
+    const row = { ...data, id: data.role }
+    savedMessages.push(row)
+    return row
+  }
 
   const app = express()
   app.use(express.json())
@@ -84,7 +105,17 @@ test('document and chat routes isolate two accounts', async (t) => {
   const answer = await request('/api/conversations/owner-chat/messages', 'alice', json({ question: 'What is this?' }))
   assert.equal(answer.status, 200)
   assert.equal((await answer.json()).answer, 'Example answer')
+  assert.deepEqual(savedMessages.find(row => row.role === 'ASSISTANT').sources, [{ page_number: 2 }])
   assert.equal((await request(`/api/ai/documents/${documentId}`, 'bob', { method: 'DELETE' })).status, 404)
   assert.equal((await request(`/api/ai/documents/${documentId}`, 'alice', { method: 'DELETE' })).status, 200)
   assert.equal((await request('/api/conversations/owner-chat/messages', 'alice', json({ question: 'What is this?' }))).status, 404)
+  documents.push(coursePdf)
+  const enrolledList = await (await request('/api/ai/documents', 'alice')).json()
+  const otherList = await (await request('/api/ai/documents', 'bob')).json()
+  assert.equal(enrolledList.documents[0].resource.title, 'Lecture notes')
+  assert.deepEqual(otherList.documents, [])
+  assert.equal((await request('/api/conversations', 'bob', json({ documentId: courseDocumentId }))).status, 404)
+  assert.equal((await request('/api/conversations', 'alice', json({ documentId: courseDocumentId }))).status, 201)
+  assert.equal((await request(`/api/ai/documents/${courseDocumentId}`, 'faculty', { method: 'DELETE' })).status, 404)
+
 })

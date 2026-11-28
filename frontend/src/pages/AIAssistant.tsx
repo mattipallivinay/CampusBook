@@ -1,3 +1,4 @@
+import { useSearchParams } from "react-router-dom";
 import axios from "axios";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -24,13 +25,14 @@ import {
 interface DocumentItem {
   document_id: string;
   filename: string;
+  resource?: { fileUrl: string; title: string } | null;
 }
 
 interface Message {
   id: string;
   role: "USER" | "ASSISTANT";
   content: string;
-  sources?: { page_number: number }[];
+  sources?: { page_number: number }[] | null;
 }
 
 interface Conversation {
@@ -42,6 +44,8 @@ interface Conversation {
 }
 
 const AIAssistant = () => {
+  const [params] = useSearchParams();
+  const requestedDocument = params.get("document");
   const [question, setQuestion] = useState("");
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [selectedDocumentId, setSelectedDocumentId] = useState("");
@@ -60,9 +64,13 @@ const AIAssistant = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
+  const resourceUrl = documents.find(item => item.document_id === selectedDocumentId)?.resource?.fileUrl;
+
   // Load documents and saved conversations
   useEffect(() => {
+    let cancelled = false;
     const initialize = async () => {
+      setLoadingHistory(true);
       try {
         const [documentsResponse, conversationsResponse] =
           await Promise.all([
@@ -70,22 +78,33 @@ const AIAssistant = () => {
             getConversations(),
           ]);
 
-        setDocuments(documentsResponse.documents || []);
+        if (cancelled) return;
+        const availableDocuments: DocumentItem[] = documentsResponse.documents || [];
+        setDocuments(availableDocuments);
+        if (requestedDocument) {
+          setActiveConversationId("");
+          setMessages([]);
+          const available = availableDocuments.some(item => item.document_id === requestedDocument);
+          setSelectedDocumentId(available ? requestedDocument : "");
+          setError(available ? "" : "This PDF is unavailable. Enroll in the course to use it in the assistant.");
+        }
 
         const savedConversations =
           conversationsResponse.conversations || [];
 
         setConversations(savedConversations);
       } catch (err) {
+        if (cancelled) return;
         console.error("Failed to initialize AI assistant:", err);
         setError("Unable to load chat history. Please log in again if your session expired.");
       } finally {
-        setLoadingHistory(false);
+        if (!cancelled) setLoadingHistory(false);
       }
     };
 
     initialize();
-  }, []);
+    return () => { cancelled = true; };
+  }, [requestedDocument]);
 
   // Keep the latest message visible
   useEffect(() => {
@@ -429,7 +448,7 @@ const AIAssistant = () => {
                 key={document.document_id}
                 value={document.document_id}
               >
-                {document.filename}
+                {document.resource?.title ?? document.filename}
               </option>
             ))}
           </select>
@@ -502,7 +521,17 @@ const AIAssistant = () => {
                           )
                         )]
                           .sort((a, b) => a - b)
-                          .map((pageNumber) => (
+                          .map((pageNumber) => resourceUrl ? (
+                            <a
+                              key={pageNumber}
+                              href={`${resourceUrl.split("#")[0]}#page=${pageNumber}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="rounded-lg bg-blue-500/10 px-3 py-1 text-xs text-blue-400 hover:underline"
+                            >
+                              Page {pageNumber}
+                            </a>
+                          ) : (
                             <span
                               key={pageNumber}
                               className="rounded-lg bg-blue-500/10 px-3 py-1 text-xs text-blue-400"

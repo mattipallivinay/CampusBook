@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { BACKEND_API_URL } from "../config/api";
 
 import { useEffect, useState } from "react";
@@ -137,6 +138,12 @@ const MyCourses = () => {
                   </p>
                 )}
               </div>
+              <Link
+                to={`/resources?course=${enrollment.course.id}`}
+                className="mt-4 inline-block text-sm font-medium text-violet-400 hover:text-violet-300"
+              >
+                View course resources
+              </Link>
             </div>
           ))}
         </div>

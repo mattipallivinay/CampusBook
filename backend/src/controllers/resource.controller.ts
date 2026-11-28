@@ -1,6 +1,8 @@
 
+import { randomUUID } from 'node:crypto'
 import { Request, Response } from 'express'
 import prisma from '../config/prisma.js'
+import { discardPdfIndex, indexPdf } from '../services/aiDocument.service.js'
 import { uploadToCloudinary } from '../services/cloudinary.service.js'
 
 interface AuthRequest extends Request {
@@ -61,7 +63,8 @@ export const createResource = async (req: AuthRequest, res: Response) => {
 
     const uploadedFile = await uploadToCloudinary(file)
 
-    const resource = await prisma.resource.create({
+    const isPdf = file.buffer.subarray(0, 5).toString() === '%PDF-'
+    let resource = await prisma.resource.create({
       data: {
         title,
         description,
@@ -70,8 +73,31 @@ export const createResource = async (req: AuthRequest, res: Response) => {
         fileName: file.originalname,
         uploadedBy: userId,
         courseId: String(courseId),
+        aiIndexStatus: isPdf ? 'PROCESSING' : null,
       },
     })
+
+    if (isPdf) {
+      const indexId = randomUUID()
+      try {
+        const metadata = await indexPdf(indexId, file)
+        resource = await prisma.resource.update({
+          where: { id: resource.id },
+          data: {
+            aiIndexStatus: 'READY',
+            aiDocument: {
+              create: { id: indexId, ownerId: userId, filename: file.originalname, ...metadata },
+            },
+          },
+        })
+      } catch {
+        await discardPdfIndex(indexId)
+        resource = await prisma.resource.update({
+          where: { id: resource.id },
+          data: { aiIndexStatus: 'FAILED' },
+        })
+      }
+    }
 
     return res.status(201).json({
       success: true,
@@ -94,6 +120,7 @@ export const getAllResources = async (_req: Request, res: Response) => {
   try {
     const resources = await prisma.resource.findMany({
       include: {
+        aiDocument: { select: { id: true } },
         course: true,
         uploader: {
           select: {
@@ -131,6 +158,7 @@ export const getResourcesByCourse = async (req: Request, res: Response) => {
         courseId: String(req.params.courseId),
       },
       include: {
+        aiDocument: { select: { id: true } },
         course: true,
         uploader: {
           select: {
@@ -176,6 +204,7 @@ export const getMyResources = async (req: AuthRequest, res: Response) => {
         uploadedBy: userId,
       },
       include: {
+        aiDocument: { select: { id: true } },
         course: true,
         uploader: {
           select: {

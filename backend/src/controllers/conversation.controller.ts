@@ -1,6 +1,7 @@
 
 import { Request, Response } from 'express'
 import prisma from '../config/prisma.js'
+import { accessibleDocuments } from '../services/aiDocument.service.js'
 import { aiService } from '../services/ai.service.js'
 
 interface AuthRequest extends Request {
@@ -31,7 +32,7 @@ export const createConversation = async (
     }
 
     const document = await prisma.aIDocument.findFirst({
-      where: { id: documentId, ownerId: userId },
+      where: { id: documentId, ...accessibleDocuments(req.user!) },
     })
     if (!document) {
       return res.status(404).json({ success: false, message: 'Document not found' })
@@ -250,7 +251,7 @@ export const sendMessage = async (
     }
 
     const document = await prisma.aIDocument.findFirst({
-      where: { id: conversation.documentId, ownerId: userId },
+      where: { id: conversation.documentId, ...accessibleDocuments(req.user!) },
     })
     if (!document) {
       return res.status(404).json({
@@ -282,11 +283,20 @@ export const sendMessage = async (
         throw new Error('AI service returned an invalid answer')
       }
 
+      const rawSources: unknown = aiResponse.data?.data?.sources
+      const sources = Array.isArray(rawSources)
+        ? Array.from(new Set(rawSources
+            .map(source => source?.page_number)
+            .filter(page => Number.isInteger(page) && page > 0)))
+            .map(page_number => ({ page_number }))
+        : []
+
       const assistantMessage = await prisma.aIMessage.create({
         data: {
           conversationId: id,
           role: 'ASSISTANT',
           content: answer,
+          sources,
         },
       })
 
@@ -304,7 +314,7 @@ export const sendMessage = async (
         success: true,
         messages: [userMessage, assistantMessage],
         answer,
-        sources: aiResponse.data?.data?.sources || [],
+        sources,
       })
     } catch {
       console.error('AI response failed for conversation', id)

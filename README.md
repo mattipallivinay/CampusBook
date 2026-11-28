@@ -259,6 +259,17 @@ origin, and `AI_SERVICE_URL` to the private FastAPI origin.
 Existing AI uploads predate ownership tracking and must be uploaded again.
 Previously saved chats remain readable. Uploading a PDF again starts a new chat.
 
+### Ask a question about course material
+
+Upload a readable PDF through Faculty Resources. Once it shows **Ready for AI**,
+an enrolled student can open **My Courses**, choose **View course resources**,
+and click **Ask this PDF**. Staff who published the material and admins can
+also open the shared PDF in the assistant. Course PDFs share one index.
+Answers save page references in chat history, and course references link to
+the source PDF. Indexing failures leave the original resource available to
+view or download. PDFs uploaded before this feature must be published again
+to enable **Ask this PDF**.
+
 ## 🔐 Security
 
 CampusBook uses several security-related mechanisms:

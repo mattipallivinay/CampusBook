@@ -19,6 +19,7 @@ interface Resource {
   type: string
   fileUrl: string
   fileName: string
+  aiIndexStatus?: "PROCESSING" | "READY" | "FAILED" | null
   createdAt: string
   course?: Course
 }
@@ -299,6 +300,13 @@ function FacultyResources() {
                 <p className="mt-2 truncate text-xs text-slate-500">
                   {resource.fileName}
                 </p>
+                {resource.aiIndexStatus && (
+                  <p className="mt-2 text-sm text-slate-300">
+                    {resource.aiIndexStatus === 'READY' && 'Ready for AI'}
+                    {resource.aiIndexStatus === 'PROCESSING' && 'Indexing PDF'}
+                    {resource.aiIndexStatus === 'FAILED' && 'AI indexing failed'}
+                  </p>
+                )}
 
                 <a
                   href={resource.fileUrl}

@@ -1,3 +1,4 @@
+import { Link, useSearchParams } from "react-router-dom";
 import { BACKEND_API_URL } from "../config/api";
 
 import { useEffect, useState } from "react";
@@ -19,6 +20,7 @@ interface Resource {
   fileUrl: string;
   fileName: string;
   createdAt: string;
+  aiDocument: { id: string } | null;
   course: {
     id: string;
     title: string;
@@ -31,6 +33,8 @@ interface Resource {
 }
 
 const Resources = () => {
+  const [params] = useSearchParams();
+  const courseId = params.get("course");
   const [resources, setResources] = useState<Resource[]>([]);
   const [search, setSearch] = useState("");
   const [selectedType, setSelectedType] = useState("ALL");
@@ -39,11 +43,15 @@ const Resources = () => {
 
   useEffect(() => {
     const fetchResources = async () => {
+      setLoading(true);
+      setError("");
       try {
         const token = localStorage.getItem("token");
 
         const response = await axios.get(
-          `${BACKEND_API_URL}/resources`,
+          courseId
+            ? `${BACKEND_API_URL}/resources/course/${encodeURIComponent(courseId)}`
+            : `${BACKEND_API_URL}/resources`,
           {
             headers: {
               Authorization: `Bearer ${token}`,
@@ -61,7 +69,7 @@ const Resources = () => {
     };
 
     fetchResources();
-  }, []);
+  }, [courseId]);
 
   const filteredResources = resources.filter((resource) => {
     const matchesSearch = [
@@ -204,6 +212,14 @@ const Resources = () => {
                 <Download className="h-4 w-4" />
                 View / Download
               </a>
+              {resource.aiDocument && (
+                <Link
+                  to={`/ai-assistant?document=${resource.aiDocument.id}`}
+                  className="mt-3 block rounded-xl border border-violet-500/40 px-4 py-3 text-center text-sm text-violet-300 hover:bg-violet-500/10"
+                >
+                  Ask this PDF
+                </Link>
+              )}
             </div>
           ))}
         </div>
