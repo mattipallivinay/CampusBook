@@ -25,20 +25,21 @@ import {
 interface DocumentItem {
   document_id: string;
   filename: string;
-  resource?: { fileUrl: string; title: string } | null;
+  resource?: { fileUrl: string; title: string; course: { id: string; title: string } } | null;
 }
 
 interface Message {
   id: string;
   role: "USER" | "ASSISTANT";
   content: string;
-  sources?: { page_number: number }[] | null;
+  sources?: { page_number: number; document_id?: string }[] | null;
 }
 
 interface Conversation {
   id: string;
   title: string | null;
   documentId: string | null;
+  courseId: string | null;
   updatedAt: string;
   messages: Message[];
 }
@@ -46,6 +47,7 @@ interface Conversation {
 const AIAssistant = () => {
   const [params] = useSearchParams();
   const requestedDocument = params.get("document");
+  const requestedCourse = params.get("course");
   const [question, setQuestion] = useState("");
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [selectedDocumentId, setSelectedDocumentId] = useState("");
@@ -64,7 +66,8 @@ const AIAssistant = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const resourceUrl = documents.find(item => item.document_id === selectedDocumentId)?.resource?.fileUrl;
+  const courses = new Map(documents.flatMap(item => item.resource
+    ? [[item.resource.course.id, item.resource.course.title] as const] : []));
 
   // Load documents and saved conversations
   useEffect(() => {
@@ -81,12 +84,15 @@ const AIAssistant = () => {
         if (cancelled) return;
         const availableDocuments: DocumentItem[] = documentsResponse.documents || [];
         setDocuments(availableDocuments);
-        if (requestedDocument) {
+        if (requestedDocument || requestedCourse) {
           setActiveConversationId("");
           setMessages([]);
-          const available = availableDocuments.some(item => item.document_id === requestedDocument);
-          setSelectedDocumentId(available ? requestedDocument : "");
-          setError(available ? "" : "This PDF is unavailable. Enroll in the course to use it in the assistant.");
+          const selection = requestedCourse ? `course:${requestedCourse}` : requestedDocument!;
+          const available = availableDocuments.some(item => requestedCourse
+            ? item.resource?.course.id === requestedCourse
+            : item.document_id === requestedDocument);
+          setSelectedDocumentId(available ? selection : "");
+          setError(available ? "" : "No indexed PDFs are available to you for this selection.");
         }
 
         const savedConversations =
@@ -104,7 +110,7 @@ const AIAssistant = () => {
 
     initialize();
     return () => { cancelled = true; };
-  }, [requestedDocument]);
+  }, [requestedDocument, requestedCourse]);
 
   // Keep the latest message visible
   useEffect(() => {
@@ -166,7 +172,7 @@ const AIAssistant = () => {
       const conversation = response.conversation;
 
       setActiveConversationId(conversation.id);
-      setSelectedDocumentId(conversation.documentId || "");
+      setSelectedDocumentId(conversation.courseId ? `course:${conversation.courseId}` : conversation.documentId || "");
       setMessages(conversation.messages || []);
     } catch (err) {
       console.error("Failed to open conversation:", err);
@@ -207,7 +213,7 @@ const AIAssistant = () => {
     if (!currentQuestion || asking) return;
 
     if (!selectedDocumentId) {
-      setError("Please select a study document first.");
+      setError("Please select a PDF or course first.");
       return;
     }
 
@@ -232,7 +238,9 @@ const AIAssistant = () => {
       // Create a conversation when starting a new chat
       if (!conversationId) {
         const createResponse = await createConversation(
-          selectedDocumentId,
+          selectedDocumentId.startsWith("course:")
+            ? { courseId: selectedDocumentId.slice("course:".length) }
+            : { documentId: selectedDocumentId },
           "New Chat"
         );
 
@@ -441,7 +449,10 @@ const AIAssistant = () => {
             }}
             className="max-w-full rounded-lg border border-white/10 bg-[#111827] px-3 py-2 text-sm text-white outline-none"
           >
-            <option value="">Select study document</option>
+            <option value="">Select a PDF or course</option>
+            {[...courses].map(([id, title]) => (
+              <option key={`course:${id}`} value={`course:${id}`}>Course: {title}</option>
+            ))}
 
             {documents.map((document) => (
               <option
@@ -515,30 +526,29 @@ const AIAssistant = () => {
                       </p>
 
                       <div className="flex flex-wrap gap-2">
-                        {[...new Set(
-                          message.sources.map(
-                            (source) => source.page_number
-                          )
-                        )]
-                          .sort((a, b) => a - b)
-                          .map((pageNumber) => resourceUrl ? (
+                        {message.sources.map(({ page_number, document_id }) => {
+                          const document = documents.find(item =>
+                            item.document_id === (document_id ?? selectedDocumentId));
+                          const key = `${document_id ?? ""}:${page_number}`;
+                          const label = document_id
+                            ? `${document?.resource?.title ?? document?.filename ?? "Course PDF"} · Page ${page_number}`
+                            : `Page ${page_number}`;
+                          return document?.resource ? (
                             <a
-                              key={pageNumber}
-                              href={`${resourceUrl.split("#")[0]}#page=${pageNumber}`}
+                              key={key}
+                              href={`${document.resource.fileUrl.split("#")[0]}#page=${page_number}`}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="rounded-lg bg-blue-500/10 px-3 py-1 text-xs text-blue-400 hover:underline"
                             >
-                              Page {pageNumber}
+                              {label}
                             </a>
                           ) : (
-                            <span
-                              key={pageNumber}
-                              className="rounded-lg bg-blue-500/10 px-3 py-1 text-xs text-blue-400"
-                            >
-                              Page {pageNumber}
+                            <span key={key} className="rounded-lg bg-blue-500/10 px-3 py-1 text-xs text-blue-400">
+                              {label}
                             </span>
-                          ))}
+                          );
+                        })}
                       </div>
                     </div>
                   )}

@@ -11,6 +11,10 @@ interface AuthRequest extends Request {
   }
 }
 
+function documentsForCourse(courseId: string, user: NonNullable<AuthRequest['user']>) {
+  return { resource: { courseId, aiIndexStatus: 'READY' as const }, ...accessibleDocuments(user) }
+}
+
 // Create a new conversation
 export const createConversation = async (
   req: AuthRequest,
@@ -18,7 +22,7 @@ export const createConversation = async (
 ) => {
   try {
     const userId = req.user?.userId
-    const { title, documentId } = req.body
+    const { title, documentId, courseId } = req.body
 
     if (!userId) {
       return res.status(401).json({
@@ -27,22 +31,28 @@ export const createConversation = async (
       })
     }
 
-    if (typeof documentId !== 'string' || !documentId) {
-      return res.status(400).json({ success: false, message: 'Document ID is required' })
+    const hasDocument = typeof documentId === 'string' && Boolean(documentId)
+    const hasCourse = typeof courseId === 'string' && Boolean(courseId)
+    if (hasDocument === hasCourse) {
+      return res.status(400).json({ success: false, message: 'Choose one PDF or course' })
     }
 
-    const document = await prisma.aIDocument.findFirst({
-      where: { id: documentId, ...accessibleDocuments(req.user!) },
+    const available = await prisma.aIDocument.findFirst({
+      where: hasCourse
+        ? documentsForCourse(courseId, req.user!)
+        : { id: documentId, ...accessibleDocuments(req.user!) },
+      select: { id: true },
     })
-    if (!document) {
-      return res.status(404).json({ success: false, message: 'Document not found' })
+    if (!available) {
+      return res.status(404).json({ success: false, message: 'No accessible PDFs for this selection' })
     }
 
     const conversation = await prisma.aIConversation.create({
       data: {
         userId,
-        title: title?.trim() || 'New Chat',
-        documentId: document.id,
+        title: (typeof title === 'string' && title.trim()) || 'New Chat',
+        documentId: hasDocument ? available.id : null,
+        courseId: hasCourse ? courseId : null,
       },
     })
 
@@ -243,20 +253,22 @@ export const sendMessage = async (
       })
     }
 
-    if (!conversation.documentId) {
-      return res.status(400).json({
-        success: false,
-        message: 'No document is associated with this conversation',
-      })
-    }
+    const documents = conversation.courseId
+      ? await prisma.aIDocument.findMany({
+          where: documentsForCourse(conversation.courseId, req.user!),
+          select: { id: true, filename: true },
+        })
+      : conversation.documentId
+        ? await prisma.aIDocument.findMany({
+            where: { id: conversation.documentId, ...accessibleDocuments(req.user!) },
+            select: { id: true, filename: true },
+          })
+        : []
 
-    const document = await prisma.aIDocument.findFirst({
-      where: { id: conversation.documentId, ...accessibleDocuments(req.user!) },
-    })
-    if (!document) {
+    if (!documents.length) {
       return res.status(404).json({
         success: false,
-        message: 'Document is unavailable. Upload it again to start a new chat.',
+        message: 'No accessible PDFs are available for this chat.',
       })
     }
 
@@ -270,10 +282,12 @@ export const sendMessage = async (
 
     try {
       const aiResponse = await aiService().post(
-        '/ask',
+        conversation.courseId ? '/ask-course' : '/ask',
         {
           question: question.trim(),
-          document_id: document.id,
+          ...(conversation.courseId
+            ? { documents: documents.map(({ id, filename }) => ({ id, filename })) }
+            : { document_id: documents[0]!.id }),
         }
       )
 
@@ -284,19 +298,29 @@ export const sendMessage = async (
       }
 
       const rawSources: unknown = aiResponse.data?.data?.sources
-      const sources = Array.isArray(rawSources)
-        ? Array.from(new Set(rawSources
-            .map(source => source?.page_number)
-            .filter(page => Number.isInteger(page) && page > 0)))
-            .map(page_number => ({ page_number }))
-        : []
+      const sources = new Map<string, { page_number: number; document_id?: string }>()
+      if (Array.isArray(rawSources)) {
+        for (const source of rawSources) {
+          const page = source?.page_number
+          if (!Number.isInteger(page) || page < 1) continue
+          if (conversation.courseId) {
+            const documentId = source?.document_id
+            if (documents.some(document => document.id === documentId)) {
+              sources.set(`${documentId}:${page}`, { page_number: page, document_id: documentId })
+            }
+          } else {
+            sources.set(String(page), { page_number: page })
+          }
+        }
+      }
+      const citations = [...sources.values()]
 
       const assistantMessage = await prisma.aIMessage.create({
         data: {
           conversationId: id,
           role: 'ASSISTANT',
           content: answer,
-          sources,
+          sources: citations,
         },
       })
 
@@ -314,7 +338,7 @@ export const sendMessage = async (
         success: true,
         messages: [userMessage, assistantMessage],
         answer,
-        sources,
+        sources: citations,
       })
     } catch {
       console.error('AI response failed for conversation', id)

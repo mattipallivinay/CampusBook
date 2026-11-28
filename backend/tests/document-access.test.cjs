@@ -14,11 +14,18 @@ test('document and chat routes isolate two accounts', async (t) => {
   const documents = []
   const conversations = []
   const courseDocumentId = 'course-pdf'
+  let enrolled = true
   const coursePdf = {
     id: courseDocumentId,
     ownerId: 'faculty',
     resourceId: 'resource',
-    resource: { title: 'Lecture notes', fileUrl: 'https://example.test/lecture.pdf' },
+    resource: {
+      title: 'Lecture notes',
+      fileUrl: 'https://example.test/lecture.pdf',
+      courseId: 'course-one',
+      course: { id: 'course-one', title: 'Example course' },
+      aiIndexStatus: 'READY',
+    },
     filename: 'lecture.pdf',
     createdAt: new Date(),
   }
@@ -26,7 +33,10 @@ test('document and chat routes isolate two accounts', async (t) => {
     if (key === 'OR') return value.some(condition => matches(row, condition))
     if (key === 'resource') {
       if (value.isNot === null) return Boolean(row.resourceId)
-      return row.resourceId && value.course.enrollments.some.userId === 'alice'
+      if (value.courseId) {
+        return row.resource?.courseId === value.courseId && row.resource.aiIndexStatus === value.aiIndexStatus
+      }
+      return row.resourceId && enrolled && value.course.enrollments.some.userId === 'alice'
     }
     return row[key] === value
   })
@@ -38,6 +48,14 @@ test('document and chat routes isolate two accounts', async (t) => {
   ai.post('/api/ai/upload', (req, res) => res.json({ total_pages: 1, total_chunks: 1 }))
   ai.use(express.json())
   ai.post('/api/ai/ask', (req, res) => res.json({ data: { answer: 'Example answer', sources: [{ page_number: 2 }, { page_number: 2 }] } }))
+  ai.post('/api/ai/ask-course', (req, res) => {
+    const ids = req.body.documents.map(document => document.id)
+    if (ids.join(',') !== 'course-pdf,another-course-pdf') return res.sendStatus(400)
+    res.json({ data: {
+      answer: 'Combined answer',
+      sources: [...ids, 'unrelated'].map(id => ({ document_id: id, page_number: 2 })),
+    } })
+  })
   ai.delete('/api/ai/documents/:id', (req, res) => res.sendStatus(204))
   const aiServer = ai.listen(0, '127.0.0.1')
   t.after(() => aiServer.close())
@@ -56,7 +74,7 @@ test('document and chat routes isolate two accounts', async (t) => {
     if (i >= 0) documents.splice(i, 1)
   }
   prisma.aIConversation.create = async ({ data }) => {
-    const row = { ...data, id: 'owner-chat' }
+    const row = { ...data, id: data.courseId ? 'course-chat' : 'owner-chat' }
     conversations.push(row)
     return row
   }
@@ -117,5 +135,20 @@ test('document and chat routes isolate two accounts', async (t) => {
   assert.equal((await request('/api/conversations', 'bob', json({ documentId: courseDocumentId }))).status, 404)
   assert.equal((await request('/api/conversations', 'alice', json({ documentId: courseDocumentId }))).status, 201)
   assert.equal((await request(`/api/ai/documents/${courseDocumentId}`, 'faculty', { method: 'DELETE' })).status, 404)
+
+  documents.push({ ...coursePdf, id: 'another-course-pdf', resourceId: 'another-resource' })
+  documents.push({ ...coursePdf, id: 'unrelated', resource: { ...coursePdf.resource, courseId: 'course-two' } })
+  assert.equal((await request('/api/conversations', 'bob', json({ courseId: 'course-one' }))).status, 404)
+  assert.equal((await request('/api/conversations', 'alice', json({ courseId: 'course-one' }))).status, 201)
+  const courseAnswer = await request('/api/conversations/course-chat/messages', 'alice', json({ question: 'Compare both PDFs.' }))
+  assert.equal(courseAnswer.status, 200)
+  const citations = [
+    { document_id: 'course-pdf', page_number: 2 },
+    { document_id: 'another-course-pdf', page_number: 2 },
+  ]
+  assert.deepEqual((await courseAnswer.json()).sources, citations)
+  assert.deepEqual(savedMessages.at(-1).sources, citations)
+  enrolled = false
+  assert.equal((await request('/api/conversations/course-chat/messages', 'alice', json({ question: 'Compare both PDFs.' }))).status, 404)
 
 })

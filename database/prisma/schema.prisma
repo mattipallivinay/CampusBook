@@ -40,6 +40,7 @@ model Course {
   updatedAt   DateTime @updatedAt
   enrollments Enrollment[]
   resources Resource[]
+  aiConversations AIConversation[]
 }
 model Enrollment {
   id         String   @id @default(uuid())
@@ -112,14 +113,17 @@ model AIConversation {
   title        String?
   userId       String
   documentId   String?
+  courseId     String?
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
 
   user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   messages     AIMessage[]
+  course       Course? @relation(fields: [courseId], references: [id], onDelete: SetNull)
 
   @@index([userId])
   @@index([documentId])
+  @@index([courseId])
   @@index([updatedAt])
 }
 

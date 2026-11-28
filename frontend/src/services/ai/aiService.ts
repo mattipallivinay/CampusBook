@@ -39,11 +39,11 @@ export const deleteDocument = async (documentId: string) => {
 // Conversation operations
 
 export const createConversation = async (
-  documentId: string,
+  scope: { documentId: string } | { courseId: string },
   title = "New Chat"
 ) => {
   const response = await backendApi.post("/conversations", {
-    documentId,
+    ...scope,
     title,
   });
 

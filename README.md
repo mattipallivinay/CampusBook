@@ -270,6 +270,13 @@ the source PDF. Indexing failures leave the original resource available to
 view or download. PDFs uploaded before this feature must be published again
 to enable **Ask this PDF**.
 
+### Ask across a course
+
+Use **Ask this course** on the course resources page, or choose the course
+in the assistant. CampusBook searches indexed PDFs the account can access
+at the time of each question. Answers can draw from multiple PDFs and
+saved references identify the source document and page.
+
 ## 🔐 Security
 
 CampusBook uses several security-related mechanisms:

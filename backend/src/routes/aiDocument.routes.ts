@@ -15,7 +15,7 @@ function serializeDocument(document: {
   filename: string
   totalPages: number
   totalChunks: number
-  resource?: { fileUrl: string; title: string } | null
+  resource?: { fileUrl: string; title: string; course: { id: string; title: string } } | null
   createdAt: Date
 }) {
   return {
@@ -33,7 +33,7 @@ router.use(authenticateToken)
 router.get('/documents', async (req: AuthRequest, res) => {
   const rows = await prisma.aIDocument.findMany({
     where: accessibleDocuments(req.user!),
-    include: { resource: { select: { title: true, fileUrl: true } } },
+    include: { resource: { select: { title: true, fileUrl: true, course: { select: { id: true, title: true } } } } },
     orderBy: { createdAt: 'desc' },
   })
   res.json({ success: true, documents: rows.map(serializeDocument) })

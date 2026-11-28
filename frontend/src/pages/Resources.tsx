@@ -100,6 +100,15 @@ const Resources = () => {
         </p>
       </div>
 
+      {courseId && resources.some(resource => resource.aiDocument) && (
+        <Link
+          to={`/ai-assistant?course=${encodeURIComponent(courseId)}`}
+          className="inline-block rounded-xl bg-violet-600 px-4 py-3 text-sm font-medium text-white hover:bg-violet-500"
+        >
+          Ask this course
+        </Link>
+      )}
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="rounded-2xl border border-white/10 bg-[#111827] p-5">
           <FileText className="mb-3 h-7 w-7 text-violet-400" />

@@ -7,13 +7,13 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, UploadFile
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from pypdf.errors import PdfReadError
 
 from app.rag import state
 from app.rag.index_storage import delete_document_storage
 from app.rag.ingestion import ingest_pdf
-from app.rag.qa_service import answer_question
+from app.rag.qa_service import answer_course_question, answer_question
 
 logger = logging.getLogger(__name__)
 MAX_PDF_BYTES = 10 * 1024 * 1024
@@ -79,4 +79,32 @@ def ask_question(request: QuestionRequest):
         return {"success": True, "data": answer_question(vector_store, request.question)}
     except Exception as error:
         logger.exception("Answer generation failed")
+        raise HTTPException(status_code=500, detail="Answer generation failed") from error
+
+
+
+class CourseDocument(BaseModel):
+    id: UUID
+    filename: str
+
+
+class CourseQuestionRequest(BaseModel):
+    question: str = Field(min_length=1)
+    documents: list[CourseDocument] = Field(min_length=1)
+
+
+@router.post("/ask-course")
+def ask_course_question(request: CourseQuestionRequest):
+    indexes = []
+    for document in request.documents:
+        document_id = str(document.id)
+        index = state.vector_stores.get(document_id)
+        if index is None:
+            raise HTTPException(status_code=503, detail="Course PDF index unavailable")
+        indexes.append((document_id, document.filename, index))
+
+    try:
+        return {"success": True, "data": answer_course_question(indexes, request.question)}
+    except Exception as error:
+        logger.exception("Course answer generation failed")
         raise HTTPException(status_code=500, detail="Answer generation failed") from error

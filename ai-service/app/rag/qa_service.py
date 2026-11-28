@@ -1,6 +1,7 @@
 
 from app.llm import llm
-from app.rag.vector_store import search_documents
+from app.rag.vector_store import search_documents, embeddings
+from math import sqrt
 from langchain_core.prompts import ChatPromptTemplate
 
 
@@ -84,35 +85,45 @@ def answer_question(vector_store, question: str):
         score_threshold=0.30
     )
 
+    return generate_answer(question, [
+        (None, None, document) for document in documents
+    ])
+
+
+def answer_course_question(indexes, question: str):
+    query = embeddings.embed_query(question)
+    ranked = []
+    for document_id, filename, index in indexes:
+        for chunk, distance in index.similarity_search_with_score_by_vector(query, k=4):
+            # Use the same cutoff as the single-PDF FAISS relevance search.
+            if 1 - float(distance) / sqrt(2) >= 0.30:
+                ranked.append((float(distance), document_id, filename, chunk))
+    ranked.sort(key=lambda hit: hit[0])
+    return generate_answer(question, [
+        (document_id, filename, chunk)
+        for _, document_id, filename, chunk in ranked[:6]
+    ])
+
+
+def generate_answer(question, documents):
     if not documents:
-        return {
-            "answer": INSUFFICIENT_INFO,
-            "sources": []
-        }
+        return {"answer": INSUFFICIENT_INFO, "sources": []}
 
     context = "\n\n".join(
-        f"[Page {document.metadata['page_number']}]\n"
+        f"[{filename + ', ' if filename else ''}Page {document.metadata['page_number']}]\n"
         f"{document.page_content}"
-        for document in documents
+        for _, filename, document in documents
     )
-
-    messages = prompt.format_messages(
-        context=context,
-        question=question,
-        insufficient_info=INSUFFICIENT_INFO
-    )
-
+    messages = prompt.format_messages(context=context, question=question)
     response = llm.invoke(messages)
-
-    sources = [
-        {
-            "page_number": document.metadata["page_number"],
-            "content": document.page_content
-        }
-        for document in documents
-    ]
 
     return {
         "answer": response.content,
-        "sources": sources
+        "sources": [
+            {
+                "page_number": document.metadata["page_number"],
+                **({"document_id": document_id} if document_id else {}),
+            }
+            for document_id, _, document in documents
+        ],
     }
