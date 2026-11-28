@@ -277,6 +277,33 @@ in the assistant. CampusBook searches indexed PDFs the account can access
 at the time of each question. Answers can draw from multiple PDFs and
 saved references identify the source document and page.
 
+### Evaluate the course tutor
+
+From `ai-service`, with its dependencies installed:
+
+```bash
+python -m pip install reportlab
+python -m evaluation.run evaluation/demo_course.json
+```
+
+The demo manifest generates three two-page Embedded Systems PDFs and checks
+12 questions, including cross-document questions and plausible questions the
+PDFs cannot answer. The benchmark uses the same PDF parser, embeddings,
+FAISS indexes and course ranking code as the tutor. It reports expected
+source-page recall, reference-page precision, retrieval abstention and
+median retrieval time. Retrieval mode does not require a Gemini key.
+
+For your own PDFs, replace the demo manifest's document entries with
+`id` and `file` fields, using PDF paths relative to the manifest. Give each
+question its expected sources as pairs of document ID and one-based page
+number. Use an empty source list when the document set cannot answer it.
+ReportLab is only needed for manifests that generate demo PDFs.
+
+Add `--live --output results.json` with `GOOGLE_API_KEY` configured to capture
+Gemini answers and generation time. Review those answers against the PDFs
+to assess factual correctness and whether Gemini abstains. Retrieval abstention
+only measures whether the search returned zero passages.
+
 ## 🔐 Security
 
 CampusBook uses several security-related mechanisms:

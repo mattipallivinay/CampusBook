@@ -1,0 +1,42 @@
+{
+  "documents": [
+    {
+      "id": "memory",
+      "file": "Embedded Memory.pdf",
+      "demo_pages": [
+        "Direct memory access (DMA) transfers blocks of data between a peripheral and RAM without requiring the CPU to copy every item. The CPU configures the source address, destination address, and transfer count. The DMA controller can raise a completion interrupt.",
+        "A cache hit occurs when the requested memory block is already in the cache. On a cache miss, the block must be fetched from a lower level of the memory hierarchy. A write-through cache updates main memory on each write."
+      ]
+    },
+    {
+      "id": "interrupts",
+      "file": "Embedded Interrupts.pdf",
+      "demo_pages": [
+        "An interrupt service routine (ISR) runs in response to an interrupt. The processor saves its current execution state, transfers control to the ISR, and restores the saved state when the routine returns.",
+        "A watchdog timer resets the embedded system if firmware does not refresh it before its timeout. A real-time clock maintains calendar time and may use a battery to continue running when main power is disconnected."
+      ]
+    },
+    {
+      "id": "communication",
+      "file": "Embedded Communication.pdf",
+      "demo_pages": [
+        "UART is asynchronous serial communication. The sender and receiver agree on a baud rate instead of sharing a clock line. A UART frame typically includes a start bit, data bits, an optional parity bit, and one or more stop bits.",
+        "SPI uses a shared clock and separate data lines for sending and receiving. A controller uses chip select to choose a peripheral. SPI can support full-duplex communication."
+      ]
+    }
+  ],
+  "questions": [
+    {"id": "dma-completion", "question": "How does a DMA controller signal that a transfer is complete?", "sources": [["memory", 1]]},
+    {"id": "cache-miss", "question": "What happens on a cache miss?", "sources": [["memory", 2]]},
+    {"id": "isr-return", "question": "What happens to saved processor state when an interrupt service routine returns?", "sources": [["interrupts", 1]]},
+    {"id": "watchdog", "question": "What happens if the firmware fails to refresh the watchdog timer?", "sources": [["interrupts", 2]]},
+    {"id": "uart-frame", "question": "What are the parts of a UART frame?", "sources": [["communication", 1]]},
+    {"id": "spi-selection", "question": "How does an SPI controller select a peripheral?", "sources": [["communication", 2]]},
+    {"id": "dma-and-isr", "question": "What happens at DMA transfer completion, and how does the processor run and return from the interrupt service routine?", "sources": [["memory", 1], ["interrupts", 1]]},
+    {"id": "watchdog-and-cache", "question": "Explain a watchdog timeout and compare it with what happens on a cache miss.", "sources": [["interrupts", 2], ["memory", 2]]},
+    {"id": "rtc-and-uart", "question": "How does a real-time clock keep time when power is lost, and how does UART communicate without a shared clock?", "sources": [["interrupts", 2], ["communication", 1]]},
+    {"id": "uart-voltage", "question": "What voltage levels does the UART transmitter use?", "sources": []},
+    {"id": "dma-priority", "question": "Which DMA channel has the highest arbitration priority on the STM32F407?", "sources": []},
+    {"id": "unrelated", "question": "What is the capital of Iceland?", "sources": []}
+  ]
+}

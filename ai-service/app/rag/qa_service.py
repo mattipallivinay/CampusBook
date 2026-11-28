@@ -1,7 +1,7 @@
 
 from app.llm import llm
-from app.rag.vector_store import search_documents, embeddings
-from math import sqrt
+from app.rag.course_retrieval import retrieve_course_passages
+from app.rag.vector_store import search_documents
 from langchain_core.prompts import ChatPromptTemplate
 
 
@@ -91,18 +91,7 @@ def answer_question(vector_store, question: str):
 
 
 def answer_course_question(indexes, question: str):
-    query = embeddings.embed_query(question)
-    ranked = []
-    for document_id, filename, index in indexes:
-        for chunk, distance in index.similarity_search_with_score_by_vector(query, k=4):
-            # Use the same cutoff as the single-PDF FAISS relevance search.
-            if 1 - float(distance) / sqrt(2) >= 0.30:
-                ranked.append((float(distance), document_id, filename, chunk))
-    ranked.sort(key=lambda hit: hit[0])
-    return generate_answer(question, [
-        (document_id, filename, chunk)
-        for _, document_id, filename, chunk in ranked[:6]
-    ])
+    return generate_answer(question, retrieve_course_passages(indexes, question))
 
 
 def generate_answer(question, documents):
