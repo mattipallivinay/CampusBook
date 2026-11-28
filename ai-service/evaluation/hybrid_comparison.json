@@ -1,0 +1,211 @@
+{
+  "demo_course": {
+    "dense": {
+      "questions": 12,
+      "answerable": 9,
+      "unanswerable": 3,
+      "source_page_recall": 1.0,
+      "reference_page_precision": 1.0,
+      "all_expected_pages_found": 9,
+      "correct_retrieval_abstentions": 3,
+      "median_retrieval_ms": 15.1
+    },
+    "hybrid": {
+      "questions": 12,
+      "answerable": 9,
+      "unanswerable": 3,
+      "source_page_recall": 1.0,
+      "reference_page_precision": 0.75,
+      "all_expected_pages_found": 9,
+      "correct_retrieval_abstentions": 1,
+      "median_retrieval_ms": 18.45
+    },
+    "changed_cases": [
+      {
+        "id": "dma-completion",
+        "expected": [
+          [
+            "memory",
+            1
+          ]
+        ],
+        "dense": [
+          [
+            "memory",
+            1
+          ]
+        ],
+        "hybrid": [
+          [
+            "interrupts",
+            2
+          ],
+          [
+            "memory",
+            1
+          ]
+        ]
+      },
+      {
+        "id": "rtc-and-uart",
+        "expected": [
+          [
+            "communication",
+            1
+          ],
+          [
+            "interrupts",
+            2
+          ]
+        ],
+        "dense": [
+          [
+            "communication",
+            1
+          ],
+          [
+            "interrupts",
+            2
+          ]
+        ],
+        "hybrid": [
+          [
+            "communication",
+            1
+          ],
+          [
+            "communication",
+            2
+          ],
+          [
+            "interrupts",
+            2
+          ]
+        ]
+      },
+      {
+        "id": "uart-voltage",
+        "expected": [],
+        "dense": [],
+        "hybrid": [
+          [
+            "interrupts",
+            2
+          ]
+        ]
+      },
+      {
+        "id": "dma-priority",
+        "expected": [],
+        "dense": [],
+        "hybrid": [
+          [
+            "memory",
+            1
+          ]
+        ]
+      }
+    ]
+  },
+  "technical_terms": {
+    "dense": {
+      "questions": 11,
+      "answerable": 7,
+      "unanswerable": 4,
+      "source_page_recall": 1.0,
+      "reference_page_precision": 0.7272727272727273,
+      "all_expected_pages_found": 7,
+      "correct_retrieval_abstentions": 2,
+      "median_retrieval_ms": 13.8
+    },
+    "hybrid": {
+      "questions": 11,
+      "answerable": 7,
+      "unanswerable": 4,
+      "source_page_recall": 1.0,
+      "reference_page_precision": 0.5333333333333333,
+      "all_expected_pages_found": 7,
+      "correct_retrieval_abstentions": 1,
+      "median_retrieval_ms": 12.2
+    },
+    "changed_cases": [
+      {
+        "id": "paraphrase-buffer",
+        "expected": [
+          [
+            "handling",
+            2
+          ]
+        ],
+        "dense": [
+          [
+            "handling",
+            2
+          ]
+        ],
+        "hybrid": [
+          [
+            "handling",
+            2
+          ],
+          [
+            "registers",
+            2
+          ],
+          [
+            "registers",
+            3
+          ]
+        ]
+      },
+      {
+        "id": "multipart-adc-timer",
+        "expected": [
+          [
+            "handling",
+            1
+          ],
+          [
+            "registers",
+            1
+          ]
+        ],
+        "dense": [
+          [
+            "handling",
+            1
+          ],
+          [
+            "registers",
+            1
+          ]
+        ],
+        "hybrid": [
+          [
+            "handling",
+            1
+          ],
+          [
+            "registers",
+            1
+          ],
+          [
+            "registers",
+            2
+          ]
+        ]
+      },
+      {
+        "id": "near-miss-timer",
+        "expected": [],
+        "dense": [],
+        "hybrid": [
+          [
+            "handling",
+            1
+          ]
+        ]
+      }
+    ]
+  }
+}

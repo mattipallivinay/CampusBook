@@ -319,6 +319,22 @@ Gemini answers and generation time. Review those answers against the PDFs
 to assess factual correctness and whether Gemini abstains. Retrieval abstention
 only measures whether the search returned zero passages.
 
+### Compare course search strategies
+
+From `ai-service`, run the same manifest with `--strategy dense` (the
+production strategy) and `--strategy hybrid` (experimental BM25 plus
+dense retrieval with reciprocal rank fusion):
+
+```bash
+python -m evaluation.run evaluation/technical_terms.json --strategy dense
+python -m evaluation.run evaluation/technical_terms.json --strategy hybrid
+```
+
+Both strategies found every expected page in the demo and technical-term
+sets. Hybrid search added irrelevant pages and produced fewer correct
+retrieval abstentions on both sets, so the course tutor continues to use
+dense retrieval. See the [measured comparison](ai-service/evaluation/hybrid_comparison.json).
+
 ## 🔐 Security
 
 CampusBook uses several security-related mechanisms:

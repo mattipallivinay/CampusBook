@@ -1,6 +1,7 @@
 """Run the course tutor benchmark from the ai-service directory."""
 
 import argparse
+from functools import partial
 import json
 from pathlib import Path
 from statistics import median
@@ -22,7 +23,7 @@ def write_demo_pdf(path, pages):
     pdf.save()
 
 
-def run(manifest_path, live):
+def run(manifest_path, live, strategy="dense"):
     from app.document_processing.pdf_loader import extract_text_from_pdf
     from app.document_processing.text_chunker import split_text
     from app.rag.course_retrieval import retrieve_course_passages
@@ -47,11 +48,18 @@ def run(manifest_path, live):
                 (document["id"], path.name, create_vector_store(split_text(pages)))
             )
 
+    if strategy == "hybrid":
+        from evaluation.hybrid import make_hybrid_retriever
+
+        retrieve = make_hybrid_retriever(indexes)
+    else:
+        retrieve = partial(retrieve_course_passages, indexes)
+
     cases = []
     for case in manifest["questions"]:
         expected = {tuple(source) for source in case["sources"]}
         started = perf_counter()
-        passages = retrieve_course_passages(indexes, case["question"])
+        passages = retrieve(case["question"])
         retrieved = {
             (document_id, chunk.metadata["page_number"])
             for document_id, _, chunk in passages
@@ -82,6 +90,7 @@ def run(manifest_path, live):
     retrieved_pages = sum(len(case["retrieved_pages"]) for case in cases)
     return {
         "mode": "live" if live else "retrieval",
+        "strategy": strategy,
         "metrics": {
             "questions": len(cases),
             "answerable": len(answerable),
@@ -105,9 +114,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("manifest", type=Path)
     parser.add_argument("--live", action="store_true", help="Also call Gemini and record answers for human review")
+    parser.add_argument("--strategy", choices=("dense", "hybrid"), default="dense")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    output = json.dumps(run(args.manifest, args.live), indent=2)
+    output = json.dumps(run(args.manifest, args.live, args.strategy), indent=2)
     if args.output:
         args.output.write_text(output + "\n", encoding="utf-8")
     else:

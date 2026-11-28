@@ -1,0 +1,35 @@
+{
+  "documents": [
+    {
+      "id": "registers",
+      "file": "Register reference.pdf",
+      "demo_pages": [
+        "Register ADC_CR2 controls the analog-to-digital converter. Setting SWSTART starts a software conversion. The end-of-conversion flag EOC is set when the conversion result is ready.",
+        "Register USART_SR reports serial interface status. Flag RXNE means a received byte is available. Flag TXE means the transmit data register is empty and can accept a byte.",
+        "Register SPI_SR reports synchronous serial status. Flag RXNE means the receive buffer contains unread data. Flag BSY remains set while a serial transfer is in progress."
+      ]
+    },
+    {
+      "id": "handling",
+      "file": "Peripheral handling.pdf",
+      "demo_pages": [
+        "The TIM2 counter uses a prescaler to divide its input clock. An update event occurs when the counter wraps. The UIF status flag records the update event.",
+        "If the receive code does not consume bytes quickly enough, the receiver reports overrun. An interrupt-driven ring buffer can decouple reception from application processing.",
+        "A DMA completion interrupt marks the end of a programmed block transfer. The handler clears the interrupt flag before starting the next transfer."
+      ]
+    }
+  ],
+  "questions": [
+    {"id": "exact-adc", "question": "What does ADC_CR2 SWSTART do?", "sources": [["registers", 1]]},
+    {"id": "exact-usart", "question": "What do USART_SR RXNE and TXE indicate?", "sources": [["registers", 2]]},
+    {"id": "exact-spi", "question": "What does SPI_SR BSY indicate?", "sources": [["registers", 3]]},
+    {"id": "exact-timer", "question": "What sets TIM2 UIF?", "sources": [["handling", 1]]},
+    {"id": "paraphrase-buffer", "question": "How can reception continue while the application is busy processing earlier data?", "sources": [["handling", 2]]},
+    {"id": "paraphrase-dma", "question": "How can firmware tell when a whole programmed DMA block has finished moving?", "sources": [["handling", 3]]},
+    {"id": "multipart-adc-timer", "question": "How is a software ADC conversion started, and what does the TIM2 UIF flag record?", "sources": [["registers", 1], ["handling", 1]]},
+    {"id": "near-miss-adc", "question": "What is the exact reset value of register ADC_CR2?", "sources": []},
+    {"id": "near-miss-timer", "question": "Which physical pin is the TIM2 external trigger connected to?", "sources": []},
+    {"id": "near-miss-usart", "question": "What is the byte address of USART_SR on this device?", "sources": []},
+    {"id": "unrelated-control", "question": "When did the first lunar landing occur?", "sources": []}
+  ]
+}
