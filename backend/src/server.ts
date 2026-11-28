@@ -11,6 +11,7 @@ import conversationRoutes from './routes/conversation.routes.js'
 import marketplaceRoutes from './routes/marketplace.routes.js'
 import aiDocumentRoutes from './routes/aiDocument.routes.js'
 import dashboardRoutes from './routes/dashboard.routes.js'
+import quizRoutes from './routes/quiz.routes.js'
 
 
 const app = express()
@@ -31,6 +32,7 @@ app.use('/api/conversations', conversationRoutes)
 app.use('/api/ai', aiDocumentRoutes)
 app.use('/api/marketplace', marketplaceRoutes)
 app.use('/api/dashboard', dashboardRoutes)
+app.use('/api/quizzes', quizRoutes)
 
 
 // Health check API

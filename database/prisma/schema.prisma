@@ -28,6 +28,8 @@ model User {
   aiConversations AIConversation[]
   aiDocuments AIDocument[]
   notifications Notification[]
+  quizzes Quiz[]
+  quizAttempts QuizAttempt[]
 }
 model Course {
   id          String   @id @default(uuid())
@@ -40,6 +42,7 @@ model Course {
   updatedAt   DateTime @updatedAt
   enrollments Enrollment[]
   resources Resource[]
+  quizzes Quiz[]
   aiConversations AIConversation[]
 }
 model Enrollment {
@@ -176,4 +179,34 @@ model AIDocument {
   owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
 
   @@index([ownerId, createdAt])
+}
+
+model Quiz {
+  id          String   @id @default(uuid())
+  courseId    String
+  authorId    String
+  title       String
+  questions   Json
+  publishedAt DateTime?
+  sourceDocumentId String?
+  createdAt   DateTime @default(now())
+  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  author      User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  attempts    QuizAttempt[]
+
+  @@index([courseId, publishedAt])
+  @@index([authorId])
+}
+
+model QuizAttempt {
+  id        String   @id @default(uuid())
+  quizId    String
+  studentId String
+  answers   Json
+  score     Int
+  createdAt DateTime @default(now())
+  quiz      Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  student   User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, quizId])
 }

@@ -146,6 +146,10 @@ const MyCourses = () => {
               >
                 View course resources
               </Link>
+              <Link to={`/quizzes?course=${encodeURIComponent(enrollment.course.id)}`}
+                className="ml-4 mt-4 inline-block text-sm font-medium text-violet-400 hover:text-violet-300">
+                Course quizzes
+              </Link>
             </div>
           ))}
         </div>

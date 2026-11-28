@@ -108,3 +108,22 @@ def ask_course_question(request: CourseQuestionRequest):
     except Exception as error:
         logger.exception("Course answer generation failed")
         raise HTTPException(status_code=500, detail="Answer generation failed") from error
+
+
+
+class QuizDraftRequest(BaseModel):
+    document_id: UUID
+
+
+@router.post("/quiz-draft")
+def quiz_draft(request: QuizDraftRequest):
+    from app.rag.quiz_service import generate_quiz_questions
+
+    index = state.vector_stores.get(str(request.document_id))
+    if index is None:
+        raise HTTPException(status_code=404, detail="Course PDF index not found")
+    try:
+        return {"questions": generate_quiz_questions(index)}
+    except Exception as error:
+        logger.exception("Quiz draft generation failed")
+        raise HTTPException(status_code=502, detail="Quiz draft generation failed") from error

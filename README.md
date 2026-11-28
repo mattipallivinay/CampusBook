@@ -335,6 +335,17 @@ sets. Hybrid search added irrelevant pages and produced fewer correct
 retrieval abstentions on both sets, so the course tutor continues to use
 dense retrieval. See the [measured comparison](ai-service/evaluation/hybrid_comparison.json).
 
+### Publish and take course quizzes
+
+In **Course Quizzes**, faculty and admins can write a multiple-choice draft
+or generate one from an indexed course PDF. Verify the correct answers,
+explanations and PDF pages, then save and publish the draft. Published quiz
+questions are fixed so previous attempts stay comparable.
+
+Students can open **Course quizzes** from **My Courses**, submit answers
+and review their score, explanations and available source-page links.
+They can take the quiz again after reviewing the material.
+
 ## 🔐 Security
 
 CampusBook uses several security-related mechanisms:

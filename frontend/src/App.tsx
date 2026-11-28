@@ -17,6 +17,7 @@ import CourseCatalog from "./pages/CourseCatalog";
 import Resources from "./pages/Resources";
 import Marketplace from "./pages/Marketplace";
 import type { UserProfile } from "./services/settingsService";
+import Quizzes from "./pages/Quizzes";
 import Settings from "./pages/Settings";
 import FacultyResources from './pages/FacultyResources'
 
@@ -53,6 +54,7 @@ function App() {
           <Route path="/courses" element={<RoleRoute roles={["STUDENT"]}><MyCourses /></RoleRoute>} />
           <Route path="/course-catalog" element={<CourseCatalog />} />
           <Route path="/resources" element={<Resources />} />
+          <Route path="/quizzes" element={<Quizzes />} />
           <Route path="/marketplace" element={<Marketplace />} />
           <Route path="/study-library" element={<Navigate to="/resources" replace />} />
           <Route path="/settings" element={<Settings />} />
