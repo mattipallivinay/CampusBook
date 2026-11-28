@@ -270,6 +270,15 @@ the source PDF. Indexing failures leave the original resource available to
 view or download. PDFs uploaded before this feature must be published again
 to enable **Ask this PDF**.
 
+### Index scanned PDFs
+
+Install Tesseract OCR with English language data on the machine running
+FastAPI and make sure `tesseract --version` works in the service environment.
+CampusBook uses embedded text when present and runs OCR on pages with no
+embedded text. OCR keeps the original page numbers for citations. A scan
+that exceeds the 45-second OCR budget can be split into smaller PDFs.
+Without Tesseract, the service can still index embedded text.
+
 ### Ask across a course
 
 Use **Ask this course** on the course resources page, or choose the course

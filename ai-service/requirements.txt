@@ -9,3 +9,5 @@ langchain-google-genai
 pypdf
 python-multipart
 sentence-transformers
+pypdfium2
+Pillow
